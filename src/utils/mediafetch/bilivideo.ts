@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { biliApiLimiter } from './throttle';
-import { biliShazamOnSonglist } from './bilishazam';
+import { shazamOnSonglist } from '../shazam/shazam';
 import { logger } from '../Logger';
 import bfetch from '@utils/BiliFetch';
 import { wbiQuery } from '@stores/wbi';
@@ -39,7 +39,9 @@ export const fetchBiliBVIDs = async (
     fetchBVID(bvid, () => progressEmitter((100 * (index + 1)) / BVidLen)),
   );
   const songs = (await Promise.all(BVidPromises)).flat();
-  return biliShazamOnSonglist(songs, false, progressEmitter, useBiliTag);
+  return useBiliTag
+    ? shazamOnSonglist({ songList: songs, forced: false, progressEmitter })
+    : songs;
 };
 
 interface BVRegFetchProps extends NoxNetwork.RegexFetchProps {

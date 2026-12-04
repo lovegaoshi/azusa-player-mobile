@@ -10,7 +10,7 @@
  * each site needs a fetch to parse regex extracted, a videoinfo fetcher and a song fetcher.
  */
 import { logger } from '../Logger';
-import { biliShazamOnSonglist } from './bilishazam';
+import { shazamOnSonglist } from '../shazam/shazam';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 
 const URL_BILICOLLE_INFO =
@@ -38,14 +38,18 @@ const regexFetch = async ({
   progressEmitter = () => undefined,
   favList,
   useBiliTag,
-}: NoxNetwork.RegexFetchProps): Promise<NoxNetwork.NoxRegexFetch> => ({
-  songList: await biliShazamOnSonglist(
-    await fetchBiliColleList(reExtracted[1], progressEmitter, favList),
-    false,
+}: NoxNetwork.RegexFetchProps): Promise<NoxNetwork.NoxRegexFetch> => {
+  const songList = await fetchBiliColleList(
+    reExtracted[1],
     progressEmitter,
-    useBiliTag || false,
-  ),
-});
+    favList,
+  );
+  return {
+    songList: useBiliTag
+      ? await shazamOnSonglist({ songList, forced: false, progressEmitter })
+      : songList,
+  };
+};
 
 const resolveURL = () => undefined;
 

@@ -1,6 +1,5 @@
-import { setSongBiliShazamed } from '@objects/Song';
 import bfetch from '@utils/BiliFetch';
-import { biliTagApiLimiter } from './throttle';
+import { biliTagApiLimiter } from '../mediafetch/throttle';
 import { logger } from '../Logger';
 import { extractSongName } from '../re';
 
@@ -15,7 +14,7 @@ interface Ids {
   bvid: string;
   cid: string;
 }
-const fetchVideoTagPromise = ({ bvid, cid }: Ids) => {
+export const fetchVideoTagPromise = ({ bvid, cid }: Ids) => {
   return biliTagApiLimiter.schedule(() =>
     fetchVideoTagPromiseRaw({ bvid, cid }),
   );
@@ -39,30 +38,4 @@ const fetchVideoTagPromiseRaw = async ({ bvid, cid }: Ids) => {
     );
     return null;
   }
-};
-
-/**
- * uses the bilibili tag API to acquire bilibili shazamed results to a list of videos.
- */
-export const biliShazamOnSonglist = (
-  songlist: NoxMedia.Song[],
-  forced = false,
-  progressEmitter: NoxUtils.ProgressEmitter = () => undefined,
-  biliShazam = false,
-) => {
-  if (!biliShazam) return songlist;
-  const newSongList = songlist.map((song, index) => {
-    if (song.biliShazamedName === undefined || forced) {
-      return new Promise<NoxMedia.Song>(resolve =>
-        fetchVideoTagPromise({ bvid: song.bvid, cid: song.id })
-          // getBiliShazamedSongname({ bvid: song.bvid, cid: song.id, name: null })
-          .then(val => {
-            progressEmitter((index / songlist.length) * 100);
-            resolve(setSongBiliShazamed(song, val));
-          }),
-      );
-    }
-    return song;
-  });
-  return Promise.all(newSongList);
 };

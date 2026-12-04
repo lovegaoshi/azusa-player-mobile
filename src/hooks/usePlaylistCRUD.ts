@@ -3,7 +3,7 @@ import { logger } from '@utils/Logger';
 import { removeSongBiliShazamed } from '../objects/Song';
 import { refreshMetadata } from '../utils/mediafetch/resolveURL';
 import playlistAnalyze from '../utils/Analytics';
-import { biliShazamOnSonglist } from '../utils/mediafetch/bilishazam';
+import { shazamOnSonglist } from '../utils/shazam/shazam';
 import { syncFavlist } from '@utils/Bilibili/bilifavOperate';
 import { updateSubscribeFavList } from '../utils/BiliSubscribe';
 import { sortPlaylist as _sortPlaylist } from '../utils/playlistOperations';
@@ -152,12 +152,11 @@ const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
   ) => {
     playlist = await playlist;
     progressEmitter(100);
-    const newSongList = await biliShazamOnSonglist(
-      playlist.songList,
-      false,
+    const newSongList = await shazamOnSonglist({
+      songList: playlist.songList,
+      forced: false,
       progressEmitter,
-      true,
-    );
+    });
     updatePlaylist(
       {
         ...playlist,

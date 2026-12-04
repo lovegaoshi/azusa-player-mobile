@@ -1,5 +1,5 @@
 import { biliApiLimiter } from './throttle';
-import { biliShazamOnSonglist } from './bilishazam';
+import { shazamOnSonglist } from '../shazam/shazam';
 import { fetchAVIDRaw } from '@utils/mediafetch/biliVideoInfo';
 
 export const fetchAVID = (
@@ -22,7 +22,7 @@ export const fetchBiliAVIDs = async (
   );
   const songs = (await Promise.all(BVidPromises)).flat();
   return useBiliTag
-    ? biliShazamOnSonglist(songs, false, progressEmitter)
+    ? shazamOnSonglist({ songList: songs, forced: false, progressEmitter })
     : songs;
 };
 
