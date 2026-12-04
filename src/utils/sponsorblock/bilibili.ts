@@ -1,7 +1,7 @@
 import bfetch from '@utils/BiliFetch';
 import logger from '../Logger';
 import { SponsorBlockBili } from './Constants';
-import { fetchCID } from '../mediafetch/bilivideo';
+import { fetchCID } from '../mediafetch/biliCID';
 
 // https://github.com/hanydd/BilibiliSponsorBlock/wiki/API#1-%E8%8E%B7%E5%8F%96%E7%89%87%E6%AE%B5---bvid
 const API = 'https://bsbsb.top/api/skipSegments?videoID={bvid}';

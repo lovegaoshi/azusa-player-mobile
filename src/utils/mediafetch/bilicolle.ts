@@ -61,6 +61,7 @@ export const resolveBiliBVID = (objs: any[], _: any, rawData: any) =>
       duration: obj.duration,
       album: obj.title,
       source: Source.bilivideo,
+      metadataOnLoad: true,
     }),
   );
 

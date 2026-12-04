@@ -53,6 +53,7 @@ export const fastSearchResolveBVID = (bvobjs: any[]) =>
       duration: timestampToSeconds(obj.duration),
       album: name,
       source: Source.bilivideo,
+      metadataOnLoad: true,
     });
   });
 

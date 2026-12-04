@@ -38,6 +38,7 @@ const fastSearchResolveBVID = (bvobjs: any[]) =>
       duration: timestampToSeconds(obj.length),
       album: name,
       source: Source.bilivideo,
+      metadataOnLoad: true,
     });
   });
 

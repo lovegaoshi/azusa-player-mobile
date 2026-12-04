@@ -1,16 +1,22 @@
 import { Source } from '@enums/MediaFetch';
 import { setSongBiliShazamed } from '@objects/Song';
 import { fetchVideoTagPromise } from './bilishazam';
+import { legalizeSongCID } from '../mediafetch/biliCID';
 
 const shazam = async (song: NoxMedia.Song, emitProgress?: () => void) => {
   switch (song.source) {
     case Source.bilivideo:
+      // eslint-disable-next-line no-case-declarations
+      const legalizedSong = await legalizeSongCID(song);
       return new Promise<NoxMedia.Song>(resolve =>
-        fetchVideoTagPromise({ bvid: song.bvid, cid: song.id })
+        fetchVideoTagPromise({
+          bvid: legalizedSong.bvid,
+          cid: legalizedSong.id,
+        })
           // getBiliShazamedSongname({ bvid: song.bvid, cid: song.id, name: null })
           .then(val => {
             emitProgress?.();
-            resolve(setSongBiliShazamed(song, val));
+            resolve(setSongBiliShazamed(legalizedSong, val));
           }),
       );
     default:

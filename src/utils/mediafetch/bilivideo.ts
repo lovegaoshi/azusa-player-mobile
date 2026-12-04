@@ -3,15 +3,14 @@
 import { biliApiLimiter } from './throttle';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { logger } from '../Logger';
-import bfetch from '@utils/BiliFetch';
 import { wbiQuery } from '@stores/wbi';
 import { fetchBVIDRaw } from '@utils/mediafetch/biliVideoInfo';
+import { fetchCID } from '@utils/mediafetch/biliCID';
 import { isAndroid, isIOS } from '../RNUtils';
 
 export enum FieldEnum {
   AudioUrl = 'AudioUrl',
   VideoUrl = 'VideoUrl',
-  CID = 'CID',
   AudioInfo = 'AudioInfo',
 }
 
@@ -134,16 +133,6 @@ export const fetchVideoPlayUrlPromise = async ({
   }
 };
 
-export const fetchCID = async (bvid: string) => {
-  // logger.log('Data.js Calling fetchCID:' + URL_BVID_TO_CID.replace("{bvid}", bvid))
-  const res = await bfetch(
-    `https://api.bilibili.com/x/player/pagelist?bvid=${bvid}&jsonp=jsonp`,
-  );
-  const json = await res.json();
-  const cid = extractResponseJson(json, FieldEnum.CID);
-  return cid;
-};
-
 const getBestBitrate = (data: any[]) =>
   data.sort((a, b) => b.bandwidth - a.bandwidth)[0];
 
@@ -182,8 +171,6 @@ const extractResponseJson = (json: any, field: string) => {
       );
     case FieldEnum.VideoUrl:
       return chooseUrl(json.data.dash.video[0], 'bilivideo.com');
-    case FieldEnum.CID:
-      return json.data[0].cid;
     case FieldEnum.AudioInfo:
       return {};
     default:
@@ -205,6 +192,7 @@ export default {
   regexSearchMatch: /(BV[^/?]+)/,
   regexFetch,
   regexResolveURLMatch: /^null-/,
+  regexResolveURLMatch2: /^bilivideo/,
   resolveURL,
   refreshSong,
   export2URL,

@@ -24,6 +24,7 @@ const topToSong = (data: any) =>
     duration: data.creation_duration,
     album: data.creation_title,
     source: Source.bilivideo,
+    metadataOnLoad: true,
   });
 
 export const fetchCurrentMusicTop = async () => {

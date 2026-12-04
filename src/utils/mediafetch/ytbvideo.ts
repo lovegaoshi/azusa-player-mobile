@@ -32,8 +32,8 @@ const export2URL = (song: NoxMedia.Song) =>
 export default {
   regexSearchMatch: /youtu(?:.*\/v\/|.*v=|\.be\/)([A-Za-z0-9_-]{11})/,
   regexFetch,
-  regexResolveURLMatch: /^youtube-/,
-  regexResolveURLMatch2: /^ytbvideo-/,
+  regexResolveURLMatch: /^youtube/,
+  regexResolveURLMatch2: /^ytbvideo/,
   resolveURL,
   refreshSong,
   suggest: suggestYtbi,
