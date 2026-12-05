@@ -1,7 +1,9 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { View, StyleSheet } from 'react-native';
+import { useCallback } from 'react';
+import { View, StyleSheet, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native-gesture-handler';
+import { useFocusEffect } from '@react-navigation/native';
 
 import GeneralSettings from './GeneralSettings';
 import AppearanceSettings from './appearances/View';
@@ -9,6 +11,8 @@ import AListSettings from './alist/View';
 import DeveloperSettings from './developer/View';
 import SyncSettings from './SyncSettings';
 import { useNoxSetting } from '@stores/useApp';
+import { NoxRoutes } from '@enums/Routes';
+import useNavigation from '@hooks/useNavigation';
 import SettingListItem from './helpers/SettingListItem';
 import LanguageSettings from './LanguageSettings';
 import AboutSettings from './AboutSettings';
@@ -141,6 +145,38 @@ const HomeSettings = ({ navigation }: Props) => {
 
 const Settings = ({ headerBackVisible = true }: Props) => {
   const { t } = useTranslation();
+  const noxNavigation = useNavigation();
+
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        const navigationState = noxNavigation.getState();
+        const settingsRoute = navigationState?.routes.find(
+          route => route.name === NoxRoutes.Settings,
+        );
+        if ((settingsRoute?.state?.index ?? 0) !== 0) {
+          return false;
+        }
+
+        if (navigationState?.routeNames.includes(NoxRoutes.Playlist)) {
+          noxNavigation.navigate({ route: NoxRoutes.Playlist });
+        } else {
+          noxNavigation.navigate({
+            route: NoxRoutes.PlayerHome,
+            params: { screen: NoxRoutes.Playlist, pop: true },
+          });
+        }
+        return true;
+      };
+
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        onBackPress,
+      );
+
+      return () => subscription.remove();
+    }, [noxNavigation]),
+  );
 
   return (
     <FlexView noFlex mkey={'setting'}>

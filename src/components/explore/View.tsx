@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { useNoxSetting } from '@stores/useApp';
 import BiliExplore from './Bilibili';
@@ -8,10 +9,12 @@ import YTMExplore from './YTMusic.ytbi';
 import YTMChartExplore from './YTMChart';
 import SiteSelector from '../login/SiteSelector';
 import { Site } from '@enums/Network';
+import { NoxRoutes } from '@enums/Routes';
 import { useAPM } from '@stores/usePersistStore';
 import FlexView from '@components/commonui/FlexViewNewArch';
 import AutoUnmountNavView from '../commonui/AutoUnmountNavView';
 import { useIsLandscape } from '@hooks/useOrientation';
+import useNavigation from '@hooks/useNavigation';
 
 const LoginComponent = ({ loginSite }: { loginSite: Site }) => {
   switch (loginSite) {
@@ -49,6 +52,31 @@ const Explore = () => {
 };
 
 export default function ExploreView() {
+  const noxNavigation = useNavigation();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const onBackPress = () => {
+        if (noxNavigation.getState()?.routeNames.includes(NoxRoutes.Playlist)) {
+          noxNavigation.navigate({ route: NoxRoutes.Playlist });
+        } else {
+          noxNavigation.navigate({
+            route: NoxRoutes.PlayerHome,
+            params: { screen: NoxRoutes.Playlist, pop: true },
+          });
+        }
+        return true;
+      };
+
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        onBackPress,
+      );
+
+      return () => subscription.remove();
+    }, [noxNavigation]),
+  );
+
   return (
     <AutoUnmountNavView>
       <Explore />

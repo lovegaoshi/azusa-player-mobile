@@ -62,8 +62,16 @@ export default function CustomScrollView({
     lastBarHeightP.value = newBarHeight;
     return newBarHeight;
   });
+
   const scrollBarY = useDerivedValue(() => {
     if (scrollPosition.value < 0) return lastScrollBarY.value;
+    // HACK: legendList sometimes snap to scrollposition = 0 for very large lists
+    if (
+      scrollPosition.value === 0 &&
+      Math.abs(scrollViewHeight.value - barHeightP.value) > 10
+    ) {
+      return lastScrollBarY.value;
+    }
     const calculatedY = interpolate(
       scrollPosition.value,
       [0, 1],
@@ -73,8 +81,8 @@ export default function CustomScrollView({
     lastScrollBarY.value = calculatedY;
     return calculatedY;
   });
-  const showLegend = useSharedValue(0);
 
+  const showLegend = useSharedValue(0);
   const scrollTimingAnimConfig = {
     duration: scrollBarAnimTime,
     easing: Easing.linear,
