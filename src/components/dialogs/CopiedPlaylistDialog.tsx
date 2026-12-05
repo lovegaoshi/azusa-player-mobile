@@ -42,7 +42,7 @@ export default function CopiedPlaylistDialog({
     onClose();
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     setPlaylistIndex('');
     logger.debug(`[SendTo] cmd received, sending to ${playlistIndex}`);
     if (!playlists[playlistIndex]) {
