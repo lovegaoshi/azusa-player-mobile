@@ -13,7 +13,7 @@ import { fetchAwaitBiliPaginatedAPI } from './paginatedbili';
 import { awaitLimiter } from './throttle';
 import { getDm } from '../Bilibili/bilidm';
 // import { getWebid } from '../Bilibili/biliWebid';
-import { biliShazamOnSonglist } from './bilishazam';
+import { shazamOnSonglist } from '../shazam/shazam';
 import { timestampToSeconds, appendURLSearchParam } from '../Utils';
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
@@ -38,6 +38,7 @@ const fastSearchResolveBVID = (bvobjs: any[]) =>
       duration: timestampToSeconds(obj.length),
       album: name,
       source: Source.bilivideo,
+      metadataOnLoad: true,
     });
   });
 
@@ -91,20 +92,24 @@ const regexFetch = async ({
   favList,
   useBiliTag,
   fastSearch,
-}: NoxNetwork.RegexFetchProps): Promise<NoxNetwork.NoxRegexFetch> => ({
-  songList: await biliShazamOnSonglist(
-    await fetchBiliChannelList({
-      url: reExtracted.input,
-      mid: reExtracted[1],
-      progressEmitter,
-      favList,
-      fastSearch,
-    }),
-    false,
+}: NoxNetwork.RegexFetchProps): Promise<NoxNetwork.NoxRegexFetch> => {
+  const songList = await fetchBiliChannelList({
+    url: reExtracted.input,
+    mid: reExtracted[1],
     progressEmitter,
-    useBiliTag || false,
-  ),
-});
+    favList,
+    fastSearch,
+  });
+  return {
+    songList: useBiliTag
+      ? await shazamOnSonglist({
+          songList,
+          forced: false,
+          progressEmitter,
+        })
+      : songList,
+  };
+};
 
 const resolveURL = () => undefined;
 

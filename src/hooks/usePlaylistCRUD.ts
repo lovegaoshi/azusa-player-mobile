@@ -3,7 +3,7 @@ import { logger } from '@utils/Logger';
 import { removeSongBiliShazamed } from '../objects/Song';
 import { refreshMetadata } from '../utils/mediafetch/resolveURL';
 import playlistAnalyze from '../utils/Analytics';
-import { biliShazamOnSonglist } from '../utils/mediafetch/bilishazam';
+import { shazamOnSonglist } from '../utils/shazam/shazam';
 import { syncFavlist } from '@utils/Bilibili/bilifavOperate';
 import { updateSubscribeFavList } from '../utils/BiliSubscribe';
 import { sortPlaylist as _sortPlaylist } from '../utils/playlistOperations';
@@ -19,6 +19,7 @@ export interface IRSSUpdate {
 const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
   const currentPlaylist = useNoxSetting(state => state.currentPlayingList);
   const currentPlayingId = useNoxSetting(state => state.currentPlayingId);
+  const setCurrentPlayingId = useNoxSetting(state => state.setCurrentPlayingId);
   const playlistIds = useNoxSetting(state => state.playlistIds);
   const updatePlaylist = useNoxSetting(state => state.updatePlaylist);
   const _getPlaylist = useNoxSetting(state => state.getPlaylist);
@@ -67,6 +68,9 @@ const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
     const song = playlist.songList[index];
     const metadata = await refreshMetadata(song);
     updateSongIndex(index, metadata, playlist);
+    if (song.id === currentPlayingId && metadata.id) {
+      setCurrentPlayingId(metadata.id);
+    }
     return metadata;
   };
 
@@ -152,12 +156,11 @@ const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
   ) => {
     playlist = await playlist;
     progressEmitter(100);
-    const newSongList = await biliShazamOnSonglist(
-      playlist.songList,
-      false,
+    const newSongList = await shazamOnSonglist({
+      songList: playlist.songList,
+      forced: false,
       progressEmitter,
-      true,
-    );
+    });
     updatePlaylist(
       {
         ...playlist,

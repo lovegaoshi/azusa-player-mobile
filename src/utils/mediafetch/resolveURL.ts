@@ -13,6 +13,7 @@ import bilivideoFetch, {
 import acfunFetch from './acfunvideo';
 import { NULL_TRACK } from '@objects/Song';
 import { useNoxSetting } from '@stores/useApp';
+import { legalizeSongCID } from './biliCID';
 
 type RegResolve = NoxUtils.RegexMatchResolve<
   Promise<NoxNetwork.ParsedNoxMediaURL>
@@ -41,6 +42,7 @@ const regexRefreshMetadata: NoxUtils.RegexMatchResolve<
     ytbvideoFetch.regexResolveURLMatch2,
     async s => (await fetchAudioInfo(s.bvid))[0],
   ],
+  [bilivideoFetch.regexResolveURLMatch2, legalizeSongCID],
 ];
 
 interface FetchPlayUrl {
@@ -93,12 +95,13 @@ export const refreshMetadata = async (
   const metadata = await regexMatchOperations({
     song,
     regexOperations: regexRefreshMetadata,
-    regexMatching: song => song.id,
+    regexMatching: song => song.source ?? '',
     fallback: async (): Promise<Partial<NoxMedia.Song>> => {
       logger.warn(`[refreshMetadata] ${song.id} did not match regex`);
       return {};
     },
   });
+  logger.debug('[refreshMetadata] finished fetching new metadata');
   return {
     ...metadata,
     metadataOnLoad: false,

@@ -13,7 +13,7 @@ import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
 import { i0hdslbHTTPResolve } from '../Utils';
 import { logger } from '@utils/Logger';
-import { biliShazamOnSonglist } from './bilishazam';
+import { shazamOnSonglist } from '../shazam/shazam';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import { getBiliUser } from './biliuser';
 
@@ -61,6 +61,7 @@ export const resolveBiliBVID = (objs: any[], _: any, rawData: any) =>
       duration: obj.duration,
       album: obj.title,
       source: Source.bilivideo,
+      metadataOnLoad: true,
     }),
   );
 
@@ -95,19 +96,17 @@ const regexFetch = async ({
   const searchParams = Object.fromEntries(
     new URL('https://www.' + reExtracted[0]).searchParams,
   );
+  const songList = await fetchBiliColleList(
+    reExtracted[1],
+    reExtracted[2],
+    progressEmitter,
+    favList,
+    searchParams.reverse !== undefined,
+  );
   return {
-    songList: await biliShazamOnSonglist(
-      await fetchBiliColleList(
-        reExtracted[1],
-        reExtracted[2],
-        progressEmitter,
-        favList,
-        searchParams.reverse !== undefined,
-      ),
-      false,
-      progressEmitter,
-      useBiliTag || false,
-    ),
+    songList: useBiliTag
+      ? await shazamOnSonglist({ songList, forced: false, progressEmitter })
+      : songList,
   };
 };
 
