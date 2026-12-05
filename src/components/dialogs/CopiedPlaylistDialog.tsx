@@ -58,7 +58,7 @@ export default function CopiedPlaylistDialog({
           : fromList.songList;
       const toPlaylist = await getPlaylist(toList.id);
       updatePlaylist(toPlaylist, songList, []);
-    })();
+    })().catch();
     onSubmit();
   };
 
