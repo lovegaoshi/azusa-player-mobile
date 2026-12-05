@@ -2,6 +2,7 @@ import bfetch from '@utils/BiliFetch';
 import { biliTagApiLimiter } from '../mediafetch/throttle';
 import { logger } from '../Logger';
 import { extractSongName } from '../re';
+import { fetchCID } from '../mediafetch/biliCID';
 
 /**
  *  API that gets the tag of a video. sometimes bilibili identifies the BGM used.
@@ -21,8 +22,9 @@ export const fetchVideoTagPromise = ({ bvid, cid }: Ids) => {
 };
 
 const fetchVideoTagPromiseRaw = async ({ bvid, cid }: Ids) => {
+  const legalCID = cid.includes('null-') ? await fetchCID(bvid) : cid;
   const req = await bfetch(
-    URL_VIDEO_TAGS.replace('{bvid}', bvid).replace('{cid}', cid),
+    URL_VIDEO_TAGS.replace('{bvid}', bvid).replace('{cid}', legalCID),
   );
   const json = await req.json();
   try {

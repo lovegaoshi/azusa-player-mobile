@@ -11,6 +11,8 @@ import { isAndroid } from '@utils/RNUtils';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import Portal from '@components/commonui/bottomsheet/Overlay';
 import useDialogBackHandler from '@hooks/useDialogBackHandler';
+import { PlaylistTypes } from '@enums/Playlist';
+import { shazamOnSonglist } from '@utils/shazam/shazam';
 
 const { getState } = noxPlayingList;
 
@@ -40,7 +42,7 @@ export default function CopiedPlaylistDialog({
     onClose();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setPlaylistIndex('');
     logger.debug(`[SendTo] cmd received, sending to ${playlistIndex}`);
     if (!playlists[playlistIndex]) {
@@ -49,7 +51,14 @@ export default function CopiedPlaylistDialog({
       return;
     }
     const toList = playlists[playlistIndex];
-    getPlaylist(toList.id).then(p => updatePlaylist(p, fromList.songList, []));
+    (async () => {
+      const songList =
+        fromList.type === PlaylistTypes.Search && fromList.songList.length < 10
+          ? await shazamOnSonglist({ songList: fromList.songList })
+          : fromList.songList;
+      const toPlaylist = await getPlaylist(toList.id);
+      updatePlaylist(toPlaylist, songList, []);
+    })();
     onSubmit();
   };
 
