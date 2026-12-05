@@ -6881,19 +6881,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@revenuecat/purchases-js-hybrid-mappings@npm:21.3.0":
-  version: 21.3.0
-  resolution: "@revenuecat/purchases-js-hybrid-mappings@npm:21.3.0"
+"@revenuecat/purchases-js-hybrid-mappings@npm:20.16.0":
+  version: 20.16.0
+  resolution: "@revenuecat/purchases-js-hybrid-mappings@npm:20.16.0"
   dependencies:
-    "@revenuecat/purchases-js": "npm:1.79.0"
-  checksum: 10c0/6ccb13eb736813d51d0002395149ab04825c436d697a08bbc1bec7ce67647ed3570a4991521160a6ac07524736e9ce132189787b2cc97736e26b346c4bc67109
+    "@revenuecat/purchases-js": "npm:1.78.1"
+  checksum: 10c0/afca998a992038903a1ca0c8c5e6816dba03a0618495058d1f9b12c92a947f6c8aa7919f6ca77983c516b92c98116276fde68659f42439bf6f67ab7d90ee067b
   languageName: node
   linkType: hard
 
-"@revenuecat/purchases-js@npm:1.79.0":
-  version: 1.79.0
-  resolution: "@revenuecat/purchases-js@npm:1.79.0"
-  checksum: 10c0/9d3319c1fee2b5a465a372db9c86f7e7a03d6039141b16927bddec9e3f8f434acdaa5ff8f5970440f93e0a4d05be95a4e3023793f92bc4ff4d3d67e75a73dfeb
+"@revenuecat/purchases-js@npm:1.78.1":
+  version: 1.78.1
+  resolution: "@revenuecat/purchases-js@npm:1.78.1"
+  checksum: 10c0/5b7c5eace618ada11854254696d8a0924dc5219129606dc992058504cc489a2f244ea058f482f67278be7a4c0d67f7d35520560c84ffa6a932c9bf183e1f017f
   languageName: node
   linkType: hard
 
@@ -6904,10 +6904,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@revenuecat/purchases-typescript-internal@npm:21.3.0":
-  version: 21.3.0
-  resolution: "@revenuecat/purchases-typescript-internal@npm:21.3.0"
-  checksum: 10c0/3876b516028e142588b7a7b37413c135948a0189e1defc5f8e254ec3314292d831904608848c4cc84434ccce64c33898f811738a55fd658f787560f4310dd933
+"@revenuecat/purchases-typescript-internal@npm:20.16.0":
+  version: 20.16.0
+  resolution: "@revenuecat/purchases-typescript-internal@npm:20.16.0"
+  checksum: 10c0/cbb001ea049a503cbb60d77f85cf71fce50daab8f34332be03b8816b0f4b89b8be361f935b3ffc36b8458ed2728900a5eb588131b46682be31585680f6970813
   languageName: node
   linkType: hard
 
@@ -10124,7 +10124,7 @@ __metadata:
     react-native-ota-hot-update: "npm:2.2.2"
     react-native-pager-view: "npm:10.0.3"
     react-native-paper: "npm:5.15.5"
-    react-native-purchases: "npm:^12.1.0"
+    react-native-purchases: "npm:^11.1.0"
     react-native-qrcode-svg: "npm:^6.3.57"
     react-native-quick-base64: "npm:^3.0.3"
     react-native-reanimated: "npm:4.8.0"
@@ -21638,20 +21638,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-purchases@npm:^12.1.0":
-  version: 12.1.0
-  resolution: "react-native-purchases@npm:12.1.0"
+"react-native-purchases@npm:^11.1.0":
+  version: 11.1.1
+  resolution: "react-native-purchases@npm:11.1.1"
   dependencies:
-    "@revenuecat/purchases-js-hybrid-mappings": "npm:21.3.0"
-    "@revenuecat/purchases-typescript-internal": "npm:21.3.0"
+    "@revenuecat/purchases-js-hybrid-mappings": "npm:20.16.0"
+    "@revenuecat/purchases-typescript-internal": "npm:20.16.0"
   peerDependencies:
     react: ">= 16.6.3"
-    react-native: ">= 0.88.0"
+    react-native: ">= 0.80.0"
     react-native-web: "*"
   peerDependenciesMeta:
     react-native-web:
       optional: true
-  checksum: 10c0/febd20531a5e56e9041d39d311e37157f6ed74317c6598605dd44d685e688955ded66193e11657b3cef96b74876875283b0505b1514be7540faa2b534a48aba2
+  checksum: 10c0/8f84b5dc03eccb9ca521c9b74076cabb1ede3c9f3c476a80ccf9df0b7b659bd2348bb2604d6613e07a106da9fd1f803d9ecc1335330b2783f8d35194d8c67606
   languageName: node
   linkType: hard
 

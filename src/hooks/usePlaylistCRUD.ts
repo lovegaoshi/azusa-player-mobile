@@ -19,6 +19,7 @@ export interface IRSSUpdate {
 const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
   const currentPlaylist = useNoxSetting(state => state.currentPlayingList);
   const currentPlayingId = useNoxSetting(state => state.currentPlayingId);
+  const setCurrentPlayingId = useNoxSetting(state => state.setCurrentPlayingId);
   const playlistIds = useNoxSetting(state => state.playlistIds);
   const updatePlaylist = useNoxSetting(state => state.updatePlaylist);
   const _getPlaylist = useNoxSetting(state => state.getPlaylist);
@@ -67,6 +68,9 @@ const usePlaylistCRUD = (mPlaylist?: NoxMedia.Playlist) => {
     const song = playlist.songList[index];
     const metadata = await refreshMetadata(song);
     updateSongIndex(index, metadata, playlist);
+    if (song.id === currentPlayingId && metadata.id) {
+      setCurrentPlayingId(metadata.id);
+    }
     return metadata;
   };
 
