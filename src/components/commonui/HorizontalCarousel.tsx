@@ -1,5 +1,6 @@
 import { View, ImageStyle } from 'react-native';
 import Animated, {
+  SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -31,7 +32,7 @@ interface Props {
   callback?: (direction: number, prevIndex: number) => void;
   active?: boolean;
   throttle?: boolean;
-  activeHidden?: { hidden?: boolean; id?: string };
+  opacity?: SharedValue<number>;
 }
 
 /**
@@ -46,7 +47,7 @@ export default function HorizontalCarousel({
   callback = () => undefined,
   active = true,
   throttle = true,
-  activeHidden,
+  opacity,
 }: Props) {
   // this number is contrained to 0, 1, 2
   const carouselIndex = useSharedValue(1);
@@ -57,14 +58,9 @@ export default function HorizontalCarousel({
   const activeCarouselX = useSharedValue(0);
   const activeCarouselTX = useSharedValue(0);
   const carouselXs = useSharedValue([-imgWidth, 0, imgWidth]);
-  const [activeHiddenState, setActiveHiddenState] = useState(
-    activeHidden?.hidden ?? false,
-  );
+  const artworkOpacity = opacity ?? useSharedValue(1);
 
   const resolveImgSource = (i: number, arr = images) => {
-    if (i === carouselIndex.value && activeHiddenState) {
-      return null;
-    }
     if (getImgSource) {
       return getImgSource(i, arr);
     }
@@ -95,7 +91,6 @@ export default function HorizontalCarousel({
           });
           scheduleOnRN(callback, direction, prevIndex);
           scheduleOnRN(toggleThrottle, true);
-          scheduleOnRN(setActiveHiddenState, false);
         },
       );
       return;
@@ -122,6 +117,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
+    opacity: carouselIndex.value === 0 ? artworkOpacity.value : 1,
   }));
   const carousel2Style = useAnimatedStyle(() => ({
     transform: [
@@ -131,6 +127,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
+    opacity: carouselIndex.value === 1 ? artworkOpacity.value : 1,
   }));
   const carousel3Style = useAnimatedStyle(() => ({
     transform: [
@@ -140,6 +137,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
+    opacity: carouselIndex.value === 2 ? artworkOpacity.value : 1,
   }));
 
   useEffect(() => {
@@ -150,10 +148,6 @@ export default function HorizontalCarousel({
     setMImages(newImages);
     toggleThrottle(false);
   }, [images]);
-
-  useEffect(() => {
-    setActiveHiddenState(activeHidden?.hidden ?? false);
-  }, [activeHidden]);
 
   return (
     <GestureDetector gesture={scrollDragGesture}>
