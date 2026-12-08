@@ -25,7 +25,6 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.bridgelessEnabled
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import expo.modules.ReactActivityDelegateWrapper
 import timber.log.Timber
@@ -105,7 +104,7 @@ class MainActivity(
     }
 
     class APMReactActivityDelegate(activity: APMActivity, componentName: String):
-        DefaultReactActivityDelegate(activity, componentName, fabricEnabled) {
+        DefaultReactActivityDelegate(activity, componentName) {
         private val mActivity = activity
 
         override fun onCreate(savedInstanceState: Bundle?) {

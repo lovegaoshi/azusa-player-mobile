@@ -19,6 +19,8 @@ import { performSkipToNext, performSkipToPrevious } from '@hooks/useTPControls';
 import { playNextSong } from '@stores/playingList';
 import { styles } from '../style';
 
+const AnimatedExpoImage = Animated.createAnimatedComponent(Image);
+
 interface Props extends NoxComponent.MiniplayerProps {
   opacity: SharedValue<number>;
   onPress: () => void;
@@ -60,11 +62,7 @@ export default function MiniplayerArtwork({
   });
 
   const artworkOpacity = useDerivedValue(() => {
-    if (
-      !track?.song?.MVHide ||
-      !track?.song?.backgroundOverride ||
-      playerSetting.artworkCarousel
-    ) {
+    if (!track?.song?.MVHide || !track?.song?.backgroundOverride) {
       return opacity.value;
     }
     return interpolate(
@@ -73,6 +71,10 @@ export default function MiniplayerArtwork({
       [opacity.value, 0],
     );
   });
+
+  const imageOpacityStyle = useAnimatedStyle(() => ({
+    opacity: artworkOpacity.value,
+  }));
 
   const artworkScale = useDerivedValue(() => {
     return artworkWidth.value / width;
@@ -116,7 +118,6 @@ export default function MiniplayerArtwork({
         { translateY: artworkTranslateY.value },
         { scale: artworkScale.value },
       ],
-      opacity: artworkOpacity.value,
       borderRadius: borderRadius.value,
     };
   });
@@ -169,11 +170,15 @@ export default function MiniplayerArtwork({
               i === -1 ? performSkipToNext() : performSkipToPrevious()
             }
             active={track !== undefined}
-            activeHidden={{ hidden: track?.song?.MVHide }}
+            opacity={artworkOpacity}
           />
         ) : (
           !playerSetting.hideCoverInMobile && (
-            <Image style={styles.flex} source={img} transition={500} />
+            <AnimatedExpoImage
+              style={[styles.flex, imageOpacityStyle]}
+              source={img}
+              transition={500}
+            />
           )
         )}
       </Animated.View>
