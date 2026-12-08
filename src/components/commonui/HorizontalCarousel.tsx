@@ -1,7 +1,9 @@
 import { View, ImageStyle } from 'react-native';
 import Animated, {
   SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -58,9 +60,28 @@ export default function HorizontalCarousel({
   const activeCarouselX = useSharedValue(0);
   const activeCarouselTX = useSharedValue(0);
   const carouselXs = useSharedValue([-imgWidth, 0, imgWidth]);
-  const artworkOpacity = opacity ?? useSharedValue(1);
+  const [activeHiddenState, setActiveHiddenState] = useState(false);
+  const fallbackOpacity = useSharedValue(1);
+  const artworkOpacity = opacity ?? fallbackOpacity;
+  const actualArtworkOpacity = useDerivedValue(() =>
+    activeHiddenState || throttling ? 1 : artworkOpacity.value,
+  );
+
+  // HACK: opacity === 0 stops rendering the component, disabling the gesture. this is applicable to both
+  // setting opacity to Animated.view in the parent component or the refactored, applied to AnimatedExpoImage.
+  // the hack is thus react to opacity and hack the source to be null when opacity === 0, but then set the
+  // actual opacity = 1; this way the empty image component with the given imgStyle can still react to gestures
+  useAnimatedReaction(
+    () => artworkOpacity.value,
+    curr => {
+      !throttling && scheduleOnRN(setActiveHiddenState, curr === 0);
+    },
+  );
 
   const resolveImgSource = (i: number, arr = images) => {
+    if (i === carouselIndex.value && activeHiddenState) {
+      return null;
+    }
     if (getImgSource) {
       return getImgSource(i, arr);
     }
@@ -91,6 +112,7 @@ export default function HorizontalCarousel({
           });
           scheduleOnRN(callback, direction, prevIndex);
           scheduleOnRN(toggleThrottle, true);
+          scheduleOnRN(setActiveHiddenState, false);
         },
       );
       return;
@@ -117,7 +139,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
-    opacity: carouselIndex.value === 0 ? artworkOpacity.value : 1,
+    opacity: carouselIndex.value === 0 ? actualArtworkOpacity.value : 1,
   }));
   const carousel2Style = useAnimatedStyle(() => ({
     transform: [
@@ -127,7 +149,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
-    opacity: carouselIndex.value === 1 ? artworkOpacity.value : 1,
+    opacity: carouselIndex.value === 1 ? actualArtworkOpacity.value : 1,
   }));
   const carousel3Style = useAnimatedStyle(() => ({
     transform: [
@@ -137,7 +159,7 @@ export default function HorizontalCarousel({
       },
     ],
     position: 'absolute',
-    opacity: carouselIndex.value === 2 ? artworkOpacity.value : 1,
+    opacity: carouselIndex.value === 2 ? actualArtworkOpacity.value : 1,
   }));
 
   useEffect(() => {
