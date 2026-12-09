@@ -4,7 +4,7 @@ import { biliApiLimiter } from './throttle';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { logger } from '../Logger';
 import { wbiQuery } from '@stores/wbi';
-import { fetchBVIDRaw } from './biliVideoInfo';
+import { fetchBVIDRaw } from '@utils/mediafetch/biliVideoInfo';
 import { fetchCID } from './biliCID';
 import { isAndroid, isIOS } from '@utils/RNUtils';
 
