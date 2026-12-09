@@ -36,6 +36,7 @@ interface LyricViewProps {
   fadeEffect?: boolean;
   usedLyric: ReturnType<typeof useLyric>;
   scrollToViewPosition?: number;
+  PIP?: boolean;
 }
 
 interface FadingMaskedViewProps extends React.PropsWithChildren {
@@ -85,6 +86,7 @@ export const LyricView = ({
   fadeEffect = true,
   usedLyric,
   scrollToViewPosition,
+  PIP,
 }: LyricViewProps) => {
   const isLandscape = useIsLandscape();
   const playerSetting = useNoxSetting(state => state.playerSetting);
@@ -121,7 +123,7 @@ export const LyricView = ({
       ) : (
         <FadingMaskedView fade={fadeEffect}>
           <Lyric
-            spring={playerSetting.springyLyrics}
+            spring={PIP ? false : playerSetting.springyLyrics}
             scrollToViewPosition={scrollToViewPosition}
             fontScale={
               (playerSetting.lyricFontScale || playerSetting.fontScale) ?? 1
