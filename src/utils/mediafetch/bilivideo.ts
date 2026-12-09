@@ -4,8 +4,8 @@ import { biliApiLimiter } from './throttle';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { logger } from '../Logger';
 import { wbiQuery } from '@stores/wbi';
-import { fetchBVIDRaw } from '@utils/mediafetch/biliVideoInfo';
-import { fetchCID } from '@utils/mediafetch/biliCID';
+import { fetchBVIDRaw } from './biliVideoInfo';
+import { fetchCID } from './biliCID';
 import { isAndroid, isIOS } from '../RNUtils';
 
 export enum FieldEnum {

@@ -1,4 +1,4 @@
-import bfetch from '@utils/BiliFetch';
+import bfetch from '../BiliFetch';
 
 export const fetchCID = async (bvid: string) => {
   const res = await bfetch(
