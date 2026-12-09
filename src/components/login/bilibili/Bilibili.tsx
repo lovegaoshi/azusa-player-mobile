@@ -2,10 +2,10 @@ import * as React from 'react';
 import { View, StyleSheet, ScrollView, Linking } from 'react-native';
 import { Avatar, Button } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
-import QRCode from 'react-native-qrcode-svg';
 import CookieManager from '@preeternal/react-native-cookie-manager';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import QRCode from '@components/commonui/StyledQRCode';
 import { useNoxSetting } from '@stores/useApp';
 import { logger } from '@utils/Logger';
 import GenericInputDialog from '../../dialogs/GenericInputDialog';
@@ -107,7 +107,7 @@ const LoginPage = ({
       <Text>{t('Login.Disclaimer')}</Text>
       {qrcode !== '' && (
         <View style={styles.qrCodeContainerStyle}>
-          <QRCode value={qrcode} size={300} />
+          <QRCode data={qrcode} size={300} />
         </View>
       )}
       <View style={styles.paddingBottomStyle} />

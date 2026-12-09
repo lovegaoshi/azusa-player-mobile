@@ -10118,14 +10118,14 @@ __metadata:
     react-native-gesture-handler: "npm:~3.5.1"
     react-native-get-random-values: "npm:^2.1.0"
     react-native-image-colors: "npm:^2.7.0"
-    react-native-lyric: "https://github.com/lovegaoshi/react-native-lyric.git#commit=76f680627ff35cafc8ffb1833726a5dab4e01f54"
+    react-native-lyric: "https://github.com/lovegaoshi/react-native-lyric.git#commit=21a71be434b0a672f4cefad0f73a143834488411"
     react-native-nitro-modules: "npm:^0.37.2"
     react-native-notify-kit: "npm:^10.10.2"
     react-native-ota-hot-update: "npm:2.2.2"
     react-native-pager-view: "npm:10.0.3"
     react-native-paper: "npm:5.15.5"
     react-native-purchases: "npm:^11.1.0"
-    react-native-qrcode-svg: "npm:^6.3.57"
+    react-native-qrcode-styled: "npm:^0.4.0"
     react-native-quick-base64: "npm:^3.0.3"
     react-native-reanimated: "npm:4.8.0"
     react-native-safe-area-context: "npm:5.11.1"
@@ -15178,6 +15178,13 @@ __metadata:
   version: 2.0.6
   resolution: "fast-levenshtein@npm:2.0.6"
   checksum: 10c0/111972b37338bcb88f7d9e2c5907862c280ebf4234433b95bc611e518d192ccb2d38119c4ac86e26b668d75f7f3894f4ff5c4982899afced7ca78633b08287c4
+  languageName: node
+  linkType: hard
+
+"fast-text-encoding@npm:^1.0.6":
+  version: 1.0.6
+  resolution: "fast-text-encoding@npm:1.0.6"
+  checksum: 10c0/e1d0381bda229c92c7906f63308f3b9caca8c78b732768b1ee16f560089ed21bc159bbe1434138ccd3815931ec8d4785bdade1ad1c45accfdf27ac6606ac67d2
   languageName: node
   linkType: hard
 
@@ -21167,7 +21174,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prop-types@npm:^15.8.0, prop-types@npm:^15.8.1":
+"prop-types@npm:^15.8.1":
   version: 15.8.1
   resolution: "prop-types@npm:15.8.1"
   dependencies:
@@ -21218,7 +21225,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qrcode@npm:^1.5.4":
+"qrcode@npm:1.5.4":
   version: 1.5.4
   resolution: "qrcode@npm:1.5.4"
   dependencies:
@@ -21301,6 +21308,13 @@ __metadata:
     shell-quote: "npm:^1.6.1"
     ws: "npm:^7"
   checksum: 10c0/7ef95213d06ad4b294f5dca73736641e2d8ff46861d3deacdc56a143b27de60ac6310898a52c7efd9fbd1bdef20c09305d05be80e6beb560f0f975aad6afbc5e
+  languageName: node
+  linkType: hard
+
+"react-fast-compare@npm:^3.2.2":
+  version: 3.2.4
+  resolution: "react-fast-compare@npm:3.2.4"
+  checksum: 10c0/6c6bc7e091b12a15b685182943d8427147916faf3f19686ba9fbd8118a0a5c79d4f84e6da2c25bbfb9fd385ffa837034aff0971899a405a61e1c7f814dc7c5d6
   languageName: node
   linkType: hard
 
@@ -21543,9 +21557,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=76f680627ff35cafc8ffb1833726a5dab4e01f54":
+"react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=21a71be434b0a672f4cefad0f73a143834488411":
   version: 1.0.1
-  resolution: "react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=76f680627ff35cafc8ffb1833726a5dab4e01f54"
+  resolution: "react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=21a71be434b0a672f4cefad0f73a143834488411"
   peerDependencies:
     "@legendapp/list": "*"
     "@react-native-masked-view/masked-view": ^0.3.1
@@ -21553,7 +21567,7 @@ __metadata:
     react-native: "*"
     react-native-reanimated: "*"
     react-native-worklets: "*"
-  checksum: 10c0/27f9c3cdc921111509e688957a82387e4033fb2b68bb3deccc76eb7850903a6311260c23f062741dff6f1dc4a86b8e9aa07760dce3cb562fe27e72a2884c091a
+  checksum: 10c0/403039d8ff5d72fcfe716b76c7c18e9475571da4b744bff01b93389f8df619d4654516f2ed1d4217a8f99f66e9fb47d1488d7ddc492b63b57b23d72a962f803e
   languageName: node
   linkType: hard
 
@@ -21655,18 +21669,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-qrcode-svg@npm:^6.3.57":
-  version: 6.3.57
-  resolution: "react-native-qrcode-svg@npm:6.3.57"
+"react-native-qrcode-styled@npm:^0.4.0":
+  version: 0.4.0
+  resolution: "react-native-qrcode-styled@npm:0.4.0"
   dependencies:
-    prop-types: "npm:^15.8.0"
-    qrcode: "npm:^1.5.4"
-    text-encoding: "npm:^0.7.0"
+    fast-text-encoding: "npm:^1.0.6"
+    qrcode: "npm:1.5.4"
+    react-fast-compare: "npm:^3.2.2"
   peerDependencies:
     react: "*"
-    react-native: ">=0.63.4"
-    react-native-svg: ">=14.0.0"
-  checksum: 10c0/477366335eac74a2d598e0cf638635e9427e185e0b57c9a451ce9873fcee24174acfed9020d9311ca574a7b82f22fc9a4712ac744a69703b67b626d3834539c9
+    react-native: "*"
+    react-native-svg: "*"
+  checksum: 10c0/fdda9535760fbba0fb32f11bd2351b293a1918645e83f965066540a25b7cc00a68098fc9d047235028813deac1404a85315e796cb35fe3a33f45537e7800aa31
   languageName: node
   linkType: hard
 
@@ -23914,13 +23928,6 @@ __metadata:
   version: 0.6.7
   resolution: "text-encoding-polyfill@npm:0.6.7"
   checksum: 10c0/5486a2320e2384b0153d2835a8e6e3a643ff28fcd05c2e9fa5d69c7879a2b8fdb7faa44708792a9205f074f10606ee3b6470c8f3f4da1be90a014b79057008d0
-  languageName: node
-  linkType: hard
-
-"text-encoding@npm:^0.7.0":
-  version: 0.7.0
-  resolution: "text-encoding@npm:0.7.0"
-  checksum: 10c0/6c20f5d19f996501677cc60b79bc4af550f840b426eacc5f67bd2bd5a7a7a058ab58679f851e0afee879aaaaf7fdb95cfe4de35ab29f9b34f9ce2a7b8de9bacb
   languageName: node
   linkType: hard
 
