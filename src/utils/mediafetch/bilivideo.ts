@@ -6,7 +6,7 @@ import { logger } from '../Logger';
 import { wbiQuery } from '@stores/wbi';
 import { fetchBVIDRaw } from './biliVideoInfo';
 import { fetchCID } from './biliCID';
-import { isAndroid, isIOS } from '../RNUtils';
+import { isAndroid, isIOS } from '@utils/RNUtils';
 
 export enum FieldEnum {
   AudioUrl = 'AudioUrl',
