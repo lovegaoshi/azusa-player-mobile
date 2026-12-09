@@ -40,14 +40,6 @@ const GEN_SETTING_BOOLEAN: SettingEntry[] = [
     settingCategory: 'GeneralSettings',
   },
   {
-    settingName: 'screenAlwaysWake',
-    settingCategory: 'GeneralSettings',
-  },
-  {
-    settingName: 'karaokeLyrics',
-    settingCategory: 'GeneralSettings',
-  },
-  {
     settingName: 'useSuggestion',
     settingCategory: 'GeneralSettings',
   },
@@ -61,10 +53,6 @@ const GEN_SETTING_BOOLEAN: SettingEntry[] = [
   },
   {
     settingName: 'smartShuffle',
-    settingCategory: 'GeneralSettings',
-  },
-  {
-    settingName: 'lyricTap',
     settingCategory: 'GeneralSettings',
   },
 ];

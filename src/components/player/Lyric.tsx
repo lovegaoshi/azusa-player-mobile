@@ -121,6 +121,7 @@ export const LyricView = ({
       ) : (
         <FadingMaskedView fade={fadeEffect}>
           <Lyric
+            spring={playerSetting.springyLyrics}
             scrollToViewPosition={scrollToViewPosition}
             fontScale={
               (playerSetting.lyricFontScale || playerSetting.fontScale) ?? 1

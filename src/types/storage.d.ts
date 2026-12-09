@@ -59,6 +59,7 @@ declare global {
       fontScale: number;
       lyricFontScale: number;
       spotifyLyricStyle: boolean;
+      springyLyrics: boolean;
       initYtbiOnStart: boolean;
       resumeOnPause: boolean;
       crossfadeRetry: boolean;

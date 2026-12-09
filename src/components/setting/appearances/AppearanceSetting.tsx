@@ -72,12 +72,6 @@ export default function AppearanceSettings({
       />
       <RenderSetting
         item={{
-          settingName: 'spotifyLyricStyle',
-          settingCategory: 'AppearanceSettings',
-        }}
-      />
-      <RenderSetting
-        item={{
           settingName: 'artworkCarousel',
           settingCategory: 'GeneralSettings',
         }}
