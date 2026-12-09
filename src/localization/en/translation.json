@@ -310,6 +310,8 @@
   },
   "Settings": {
     "PlaybackSettingName": "Playback",
+    "LyricsSettingName": "Lyrics",
+    "LyricsSettingDesc": "Lyrics related settings",
     "HomeSettingName": "Settings",
     "GeneralSettingName": "General",
     "GeneralSettingDesc": "General APM settings",
@@ -407,6 +409,8 @@
     "nativeBottomTabDesc": "use native components (bottom tab, progress) if possible",
     "spotifyLyricStyleName": "Spotify lyric style",
     "spotifyLyricStyleDesc": "Lyric screen is left aligned like spotify",
+    "springyLyricsName": "Springy Lyrics",
+    "springyLyricsDesc": "Enable Apple-Music-like spring scrolling lyrics",
     "wavyProgressBarName": "Wavy Progress Bar",
     "wavyProgressBarDesc": "Show a wavy progress bar (huge battery drain)",
     "ColorSchemeLight": "light",

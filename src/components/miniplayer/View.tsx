@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Dimensions } from 'react-native';
+import { View, Dimensions, BackHandler } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -109,6 +109,11 @@ export default function MiniplayerView({
       transitionHeight(MinPlayerHeight, animation);
   };
 
+  const hideLrc = () => {
+    setLrcVisible(false);
+    artworkOpacity.value = withTiming(1, { duration: 100 });
+  };
+
   const onArtworkPress = () => {
     if (artworkOpacity.value === 1) {
       artworkOpacity.value = withTiming(0, { duration: 100 }, () => {
@@ -117,9 +122,7 @@ export default function MiniplayerView({
       return;
     }
     if (artworkOpacity.value === 0) {
-      setLrcVisible(false);
-      artworkOpacity.value = withTiming(1, { duration: 100 });
-      return;
+      return hideLrc();
     }
   };
 
@@ -166,6 +169,20 @@ export default function MiniplayerView({
   useEffect(() => {
     useNoxSetting.setState({ collapse, expand });
   }, []);
+
+  useEffect(() => {
+    if (!lrcVisible) return;
+
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        hideLrc();
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [lrcVisible]);
 
   return (
     <GestureDetector gesture={scrollDragGesture}>

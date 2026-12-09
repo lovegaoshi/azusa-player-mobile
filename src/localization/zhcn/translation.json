@@ -312,6 +312,8 @@
   },
   "Settings": {
     "PlaybackSettingName": "播放",
+    "LyricsSettingName": "歌词",
+    "LyricsSettingDesc": "歌词相关设置",
     "HomeSettingName": "设置",
     "PluginsSettingName": "插件",
     "PluginsSettingDesc": "有可能导致数据错误的插件",
@@ -403,6 +405,8 @@
     "nativeBottomTabDesc": "使用原生系统控件（支持原生动画效果）",
     "spotifyLyricStyleName": "Spotify歌词风格",
     "spotifyLyricStyleDesc": "歌词左对齐，字大，已播放歌词保持颜色",
+    "springyLyricsName": "弹性歌词",
+    "springyLyricsDesc": "启用类似Apple Music的弹性滚动歌词",
     "PrimaryColor": "主题颜色",
     "SecondaryColor": "辅助颜色",
     "ContrastColor": "对比颜色",

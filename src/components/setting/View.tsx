@@ -22,6 +22,7 @@ import LoginSettings from '../login/View';
 import PremiumSettings from '../billing/View';
 import SponsorBlockSettings from './sponsorblock/View';
 import PlaybackSettings from './playback/View';
+import LyricsSetting from './lyrics/View';
 import { isAndroid, isIOS } from '@utils/RNUtils';
 import FlexView from '@components/commonui/FlexViewNewArch';
 import DefaultScreenOption from '@enums/ScreenOption';
@@ -31,6 +32,7 @@ enum NoxView {
   HOME = 'cog',
   SKIN = 'palette',
   PLAYBACK = 'play-circle',
+  LYRICS = 'music-note',
   BACKUP = 'backup-restore',
   INFO = 'information',
   DEVELOPER = 'application-brackets',
@@ -74,6 +76,12 @@ const HomeSettings = ({ navigation }: Props) => {
           settingName="GeneralSetting"
           onPress={() => navigation.navigate(NoxView.PLAYBACK)}
           settingCategory="PlaybackSettings"
+        />
+        <SettingListItem
+          icon={NoxView.LYRICS}
+          settingName="LyricsSetting"
+          onPress={() => navigation.navigate(NoxView.LYRICS)}
+          settingCategory="Settings"
         />
         <SettingListItem
           icon={NoxView.SKIN}
@@ -196,6 +204,14 @@ const Settings = ({ headerBackVisible = true }: Props) => {
             component={PlaybackSettings}
             options={{
               title: t('Settings.PlaybackSettingName'),
+              ...DefaultScreenOption,
+            }}
+          />
+          <Stack.Screen
+            name={NoxView.LYRICS}
+            component={LyricsSetting}
+            options={{
+              title: t('Settings.LyricsSettingName'),
               ...DefaultScreenOption,
             }}
           />
