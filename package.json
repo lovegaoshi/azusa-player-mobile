@@ -123,7 +123,7 @@
     "react-native-gesture-handler": "~3.5.1",
     "react-native-get-random-values": "^2.1.0",
     "react-native-image-colors": "^2.7.0",
-    "react-native-lyric": "https://github.com/lovegaoshi/react-native-lyric.git#commit=21a71be434b0a672f4cefad0f73a143834488411",
+    "react-native-lyric": "https://github.com/lovegaoshi/react-native-lyric.git#commit=5a723e9c573caa64bf3207aa84141c3c4155d051",
     "react-native-nitro-modules": "^0.37.2",
     "react-native-notify-kit": "^10.10.2",
     "react-native-ota-hot-update": "2.2.2",

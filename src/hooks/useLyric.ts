@@ -13,8 +13,12 @@ export interface FetchedLocalLrc {
   localLrc?: string;
 }
 
-export default function useLyric(currentSong?: NoxMedia.Song) {
+export default function useLyric<T>(
+  currentSong?: NoxMedia.Song,
+  parseLrc?: (t: string) => T,
+) {
   const [lrc, setLrc] = useState(i18n.t('Lyric.loading'));
+  const [parsedLrc, setParsedLrc] = useState<T>();
   const [loading, setLoading] = useState(false);
   const [lrcOptions, setLrcOptions] = useState<NoxLyric.NoxFetchedLyric[]>([]);
   const [lrcOption, setLrcOption] = useState<NoxLyric.NoxFetchedLyric>();
@@ -57,6 +61,7 @@ export default function useLyric(currentSong?: NoxMedia.Song) {
         : (resolvedLrc.lrc ??
           (await searchLyric(resolvedLrc?.songMid, resolvedLrc?.source)));
       setLrc(lyric);
+      setParsedLrc(parseLrc?.(lyric));
       setLrcOption(resolvedLrc);
       updateLyricMapping({
         resolvedLrc,
@@ -166,6 +171,7 @@ export default function useLyric(currentSong?: NoxMedia.Song) {
     loading,
     lrc,
     setLrc,
+    parsedLrc,
     lrcOption,
     setLrcOption,
     lrcOptions,
