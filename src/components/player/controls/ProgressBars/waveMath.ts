@@ -233,6 +233,15 @@ export function progressToHeadX(
   return inset + clamp01(progress) * travel;
 }
 
+/** Map 0..1 progress to an x px position across the full track width,
+ *  with no thumb inset. Used for the buffered segment endpoint, which is
+ *  a position on the track itself: at progress 1 it must reach the
+ *  track's right edge, not stop a thumb-radius short of it. */
+export function progressToTrackX(progress: number, width: number): number {
+  'worklet';
+  return clamp01(progress) * Math.max(0, width);
+}
+
 /** Inverse of `progressToHeadX`: touch x (px, relative to the wave canvas)
  *  back to 0..1 progress, for scrub gestures. */
 export function xToProgress(x: number, width: number, inset: number): number {

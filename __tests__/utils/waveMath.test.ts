@@ -7,6 +7,7 @@ import {
   clamp01,
   extrapolatePosition,
   progressToHeadX,
+  progressToTrackX,
   smoothstep,
   waveCrest,
   waveEnvelope,
@@ -265,6 +266,21 @@ describe('waveMath (Samsung-style wavy progress bar)', () => {
     // degenerate widths / NaN collapse to 0 instead of NaN
     expect(xToProgress(10, 10, WAVE_HEAD_INSET)).toBe(0);
     expect(xToProgress(NaN, 350, WAVE_HEAD_INSET)).toBe(0);
+  });
+
+  test('progressToTrackX spans the full width (buffered end flush)', () => {
+    // Buffered segment endpoint: progress 1 reaches the right edge -
+    // unlike progressToHeadX, which stops a thumb-radius short.
+    expect(progressToTrackX(1, 350)).toBe(350);
+    expect(progressToTrackX(0, 350)).toBe(0);
+    expect(progressToTrackX(0.5, 350)).toBeCloseTo(175);
+    expect(progressToTrackX(1, 350)).toBeGreaterThan(
+      progressToHeadX(1, 350, WAVE_HEAD_INSET),
+    );
+    expect(progressToTrackX(2, 350)).toBe(350);
+    expect(progressToTrackX(-1, 350)).toBe(0);
+    expect(progressToTrackX(NaN, 350)).toBe(0);
+    expect(progressToTrackX(0.5, 0)).toBe(0);
   });
 
   test('progressToHeadX insets both ends and clamps progress', () => {

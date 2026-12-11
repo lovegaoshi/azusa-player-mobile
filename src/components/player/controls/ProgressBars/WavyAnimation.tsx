@@ -24,6 +24,7 @@ import {
   WaveLayerSpec,
   extrapolatePosition,
   progressToHeadX,
+  progressToTrackX,
   waveCrest,
   waveStepX,
 } from './waveMath';
@@ -376,11 +377,9 @@ export default function WaveAnimation({
   const bufferedPath = usePathValue(builder => {
     'worklet';
     const f = frameSV.value;
-    const bufferedX = progressToHeadX(
-      bufferedSV.value,
-      f.width,
-      WAVE_HEAD_INSET,
-    );
+    // Track coordinates, not thumb-travel coordinates: at buffered
+    // progress 1 the segment must reach the track's right edge.
+    const bufferedX = progressToTrackX(bufferedSV.value, f.width);
     buildCapsulePath(
       builder,
       f.headX,
