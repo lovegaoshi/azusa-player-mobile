@@ -21,8 +21,14 @@ import { colord } from 'colord';
 import {
   WAVE_HEAD_INSET,
   WAVE_LAYERS,
+  WAVE_SEEK_TOLERANCE_SEC,
+  WAVE_SPEED_MAX,
+  WAVE_SPEED_MIN,
+  WAVE_SPEED_PERIOD,
   WaveLayerSpec,
   extrapolatePosition,
+  hasSeekCaughtUp,
+  modulatedTime,
   progressToHeadX,
   progressToTrackX,
   waveCrest,
@@ -57,7 +63,7 @@ import {
  *    baseline track, enveloped at the start and at the thumb.
  * 4. It unmounted when paused (pop + clock reset). Now amplitude eases to
  *    a flat track via `playAmount`, and when fully paused the builder
- *    takes a flat shortcut without subscribing to the frame clock.
+ *    takes a flat shortcut path.
  * 5. Width came from `Dimensions.get('window')` with a 0.9 fudge factor.
  *    Now the canvas is measured with onLayout, so the head tracks the
  *    real slider geometry at any size/rotation.
@@ -93,6 +99,14 @@ export interface WavyAnimationProps {
   /** External scrub state, written directly by a gesture on the UI thread. */
   scrubbingSV?: SharedValue<boolean>;
   scrubProgressSV?: SharedValue<number>;
+  /** Optimistic seek target (0..1, -1 = inactive), written by the gesture
+   *  on release: the head holds at the target until the reported position
+   *  catches up (or a timeout clears it), instead of flashing back to the
+   *  pre-seek position while RNTP.seekTo is in flight. */
+  seekHoldSV?: SharedValue<number>;
+  /** Counter incremented by the gesture on seek release to restart the
+   *  speed-modulation cycle from its slowest rate (phase-continuous). */
+  speedResetSV?: SharedValue<number>;
   /** When given, a thumb is drawn at the playhead in this colour. */
   thumbColor?: string;
   /** When given, the full-width unplayed track is drawn in this colour. */
@@ -223,6 +237,8 @@ export default function WaveAnimation({
   scrubProgress = 0,
   scrubbingSV,
   scrubProgressSV,
+  seekHoldSV,
+  speedResetSV,
   thumbColor,
   trackColor,
   bufferedColor,
@@ -246,23 +262,74 @@ export default function WaveAnimation({
   /** 0 = flat (paused), 1 = full wave (playing); eased on play/pause. */
   const playAmountSV = useSharedValue(playing ? 1 : 0);
   const thumbRSV = useSharedValue(THUMB_R);
-  // External scrub state (from a gesture) wins over the prop-synced copy.
+  const internalSeekHoldSV = useSharedValue(-1);
+  const internalSpeedResetSV = useSharedValue(0);
+  // Speed-modulation phase state: effective wave time is
+  // speedPhaseSV + modulatedTime((clock - speedAnchorSV)/1000). Resetting
+  // folds the elapsed modulated time into speedPhaseSV and re-anchors, so
+  // the rate returns to slowest with no phase jump.
+  const speedAnchorSV = useSharedValue(0);
+  const speedPhaseSV = useSharedValue(0);
+  // External scrub/seek state (from a gesture) wins over the internal copy.
   const effScrubbingSV = scrubbingSV ?? internalScrubbingSV;
   const effScrubProgressSV = scrubProgressSV ?? internalScrubProgressSV;
+  const effSeekHoldSV = seekHoldSV ?? internalSeekHoldSV;
+  const effSpeedResetSV = speedResetSV ?? internalSpeedResetSV;
+
+  // Restart the speed-modulation cycle at its slowest rate, preserving
+  // phase continuity: fold elapsed modulated time into speedPhaseSV and
+  // re-anchor at `now`. Two versions: UI-thread (gesture reactions) and
+  // JS-thread (anchor effect seek/track detection, same maths inline).
+  const resetSpeedPhase = () => {
+    'worklet';
+    const now = clock.value;
+    const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
+    speedPhaseSV.value += modulatedTime(u);
+    speedAnchorSV.value = now;
+  };
+  const resetSpeedPhaseJS = (now: number) => {
+    const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
+    const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+    const amp = (WAVE_SPEED_MAX - WAVE_SPEED_MIN) / 2;
+    const tau =
+      mean * u -
+      ((amp * WAVE_SPEED_PERIOD) / (Math.PI * 2)) *
+        Math.sin((Math.PI * 2 * u) / WAVE_SPEED_PERIOD);
+    speedPhaseSV.value += tau;
+    speedAnchorSV.value = now;
+  };
 
   // Re-anchor the UI-thread extrapolation whenever JS reports a fresh
   // playback position (every progress tick, seek, track change, and on
   // play/pause flips). Reading `clock.value` here is the sync point
   // between the two timelines; a frame of skew is ~0.01% of a track.
+  // Seek/track detection runs BEFORE overwriting the anchor, using the
+  // previous anchor + playing state: a reported position far from the
+  // extrapolation is a seek (or a same-duration track change), and a
+  // duration change is a track change - both restart the speed cycle at
+  // its slowest, and a track change also drops any optimistic seek hold.
   useEffect(() => {
-    playingSV.value = playing;
     if (position !== undefined && duration !== undefined && duration > 0) {
+      const now = clock.value;
+      if (durationSV.value !== duration) {
+        effSeekHoldSV.value = -1;
+        resetSpeedPhaseJS(now);
+      } else {
+        const elapsed = playingSV.value
+          ? Math.max(0, now - anchorClockSV.value) / 1000
+          : 0;
+        const extrapolated = Math.min(duration, anchorPosSV.value + elapsed);
+        if (Math.abs(position - extrapolated) > WAVE_SEEK_TOLERANCE_SEC) {
+          resetSpeedPhaseJS(now);
+        }
+      }
       anchorPosSV.value = position;
       durationSV.value = duration;
-      anchorClockSV.value = clock.value;
+      anchorClockSV.value = now;
     } else {
       durationSV.value = 0;
     }
+    playingSV.value = playing;
   }, [position, duration, playing]);
 
   useEffect(() => {
@@ -305,6 +372,28 @@ export default function WaveAnimation({
     },
   );
 
+  // Speed cycle restarts at its slowest on every play/resume...
+  useAnimatedReaction(
+    () => playingSV.value,
+    (cur, prev) => {
+      if (cur && !prev) {
+        resetSpeedPhase();
+      }
+    },
+  );
+
+  // ...and on every gesture seek release (external counter). Seeks that
+  // bypass this bar's gesture are caught by the anchor-effect detection
+  // above when the new position is reported.
+  useAnimatedReaction(
+    () => effSpeedResetSV.value,
+    (cur, prev) => {
+      if (prev !== null && cur !== prev) {
+        resetSpeedPhase();
+      }
+    },
+  );
+
   // One frame computation shared by every layer/track/thumb below, instead
   // of re-deriving the playhead per element per frame.
   //
@@ -332,16 +421,36 @@ export default function WaveAnimation({
         playingSV.value,
         durationSV.value,
       );
-      p = pos / durationSV.value;
+      // Optimistic seek hold: keep the head at the seek target until the
+      // extrapolated position catches up to it (RNTP.seekTo has landed),
+      // instead of flashing back to the pre-seek position in between.
+      // The holder clears the hold on timeout if the seek never lands.
+      const hold = effSeekHoldSV.value;
+      if (
+        hold >= 0 &&
+        !hasSeekCaughtUp(pos, hold * durationSV.value, WAVE_SEEK_TOLERANCE_SEC)
+      ) {
+        p = hold;
+      } else {
+        if (hold >= 0) {
+          effSeekHoldSV.value = -1;
+        }
+        p = pos / durationSV.value;
+      }
+    } else if (effSeekHoldSV.value >= 0) {
+      p = effSeekHoldSV.value;
     } else {
       p = fallbackProgressSV.value;
     }
     const amount = playAmountSV.value;
+    const speedU = Math.max(0, (clock.value - speedAnchorSV.value) / 1000);
     return {
       width,
       height: heightSV.value,
       headX: progressToHeadX(p, width, WAVE_HEAD_INSET),
-      tSec: amount > 0.001 ? clock.value / 1000 : 0,
+      // Phase-continuous modulated wave time (see modulatedTime): starts
+      // at the slowest rate after each reset, cycles faster/slower.
+      tSec: amount > 0.001 ? speedPhaseSV.value + modulatedTime(speedU) : 0,
       amount,
     };
   });

@@ -242,6 +242,62 @@ export function progressToTrackX(progress: number, width: number): number {
   return clamp01(progress) * Math.max(0, width);
 }
 
+/** Slowest wave playback rate (see modulatedTime), relative to the
+ *  layers' nominal periods. */
+export const WAVE_SPEED_MIN = 0.7;
+
+/** Fastest wave playback rate, reached halfway through each cycle. The
+ *  long-term average rate is (MIN+MAX)/2. */
+export const WAVE_SPEED_MAX = 2;
+
+/** Period (seconds) of the speed-modulation cycle: slowest at the start
+ *  of each cycle, fastest halfway through, back to slowest at the end. */
+export const WAVE_SPEED_PERIOD = 14;
+
+/**
+ * Effective wave time for a given number of elapsed seconds `u` since a
+ * speed reset (play/resume, seek, track change), with the playback rate
+ * modulated periodically between WAVE_SPEED_MIN and WAVE_SPEED_MAX:
+ *   rate(u) = MEAN - AMP*cos(2πu/PERIOD)
+ * where MEAN=(MIN+MAX)/2 and AMP=(MAX-MIN)/2, so it starts at the
+ * slowest (MIN), peaks at PERIOD/2 (MAX), and returns to slowest at
+ * PERIOD. This is the closed-form integral of that rate, so phase
+ * stays continuous across resets (the caller accumulates the value at
+ * reset time as an offset):
+ *   tau(u) = MEAN*u - (AMP*PERIOD/2π) * sin(2πu/PERIOD)
+ * tau(0)=0, tau(PERIOD)=MEAN*PERIOD (long-term average rate MEAN), and
+ * the rate is always positive (MIN>0) so tau is monotonic.
+ */
+export function modulatedTime(uSec: number): number {
+  'worklet';
+  const u = Math.max(0, uSec);
+  const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+  const amp = (WAVE_SPEED_MAX - WAVE_SPEED_MIN) / 2;
+  return (
+    mean * u -
+    ((amp * WAVE_SPEED_PERIOD) / TAU) * Math.sin((TAU * u) / WAVE_SPEED_PERIOD)
+  );
+}
+
+/** How close (seconds) the reported/extrapolated position must be to an
+ *  optimistic seek target before the seek hold is released. */
+export const WAVE_SEEK_TOLERANCE_SEC = 1;
+
+/** How long (ms) an optimistic seek hold is kept before giving up and
+ *  falling back to the reported position (seek failed or never landed). */
+export const WAVE_SEEK_HOLD_TIMEOUT_MS = 2500;
+
+/** Has the (extrapolated) playback position caught up with an optimistic
+ *  seek target to within tolerance? */
+export function hasSeekCaughtUp(
+  posSec: number,
+  targetSec: number,
+  toleranceSec: number,
+): boolean {
+  'worklet';
+  return Math.abs(posSec - targetSec) <= toleranceSec;
+}
+
 /** Inverse of `progressToHeadX`: touch x (px, relative to the wave canvas)
  *  back to 0..1 progress, for scrub gestures. */
 export function xToProgress(x: number, width: number, inset: number): number {

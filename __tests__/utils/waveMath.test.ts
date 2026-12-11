@@ -1,11 +1,17 @@
 import {
   WAVE_HEAD_INSET,
   WAVE_LAYERS,
+  WAVE_SEEK_TOLERANCE_SEC,
+  WAVE_SPEED_MAX,
+  WAVE_SPEED_MIN,
+  WAVE_SPEED_PERIOD,
   WAVE_START_LENGTH,
   WAVE_START_OFFSET,
   WAVE_STEP_X,
   clamp01,
   extrapolatePosition,
+  hasSeekCaughtUp,
+  modulatedTime,
   progressToHeadX,
   progressToTrackX,
   smoothstep,
@@ -234,6 +240,61 @@ describe('waveMath (Samsung-style wavy progress bar)', () => {
       expect(layer.crestFloor).toBeGreaterThan(0);
       expect(layer.crestFloor).toBeLessThan(1);
     }
+  });
+
+  test('modulatedTime starts slowest, cycles faster/slower, stays monotonic', () => {
+    const P = WAVE_SPEED_PERIOD;
+    const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+    expect(WAVE_SPEED_MIN).toBe(0.7);
+    expect(WAVE_SPEED_MAX).toBe(2);
+    expect(modulatedTime(0)).toBe(0);
+    // one full cycle advances by the mean rate (average rate = mean)
+    expect(modulatedTime(P)).toBeCloseTo(mean * P, 6);
+    expect(modulatedTime(P * 3)).toBeCloseTo(mean * P * 3, 6);
+    // numeric derivative: slowest (MIN) at cycle start, fastest (MAX) midway
+    const h = 0.001;
+    const rateAt = (u: number) =>
+      (modulatedTime(u + h) - modulatedTime(Math.max(0, u - h))) /
+      (u === 0 ? h : 2 * h);
+    expect(rateAt(0)).toBeCloseTo(WAVE_SPEED_MIN, 1);
+    expect(rateAt(P / 2)).toBeCloseTo(WAVE_SPEED_MAX, 1);
+    expect(rateAt(P)).toBeCloseTo(WAVE_SPEED_MIN, 1);
+    // still lags the mean-rate line early in the cycle, monotonic throughout
+    expect(modulatedTime(P / 4)).toBeLessThan(mean * (P / 4));
+    let prev = -Infinity;
+    for (let u = 0; u <= P * 2; u += 0.37) {
+      const tau = modulatedTime(u);
+      expect(tau).toBeGreaterThan(prev);
+      prev = tau;
+    }
+    // phase-continuous reset: folding tau(u1) into an offset and restarting
+    // the clock keeps the total identical at the reset instant, while the
+    // rate jumps back to slowest (that jump is the point of the reset)
+    const u1 = 5.3;
+    const folded = modulatedTime(u1);
+    expect(folded + modulatedTime(0)).toBeCloseTo(modulatedTime(u1), 10);
+    const rateAfterReset = (folded + modulatedTime(h) - folded) / h;
+    expect(rateAfterReset).toBeCloseTo(WAVE_SPEED_MIN, 1);
+  });
+
+  test('hasSeekCaughtUp uses an inclusive tolerance window', () => {
+    expect(WAVE_SEEK_TOLERANCE_SEC).toBeGreaterThan(0);
+    expect(hasSeekCaughtUp(100, 100, WAVE_SEEK_TOLERANCE_SEC)).toBe(true);
+    expect(
+      hasSeekCaughtUp(
+        100,
+        100 + WAVE_SEEK_TOLERANCE_SEC,
+        WAVE_SEEK_TOLERANCE_SEC,
+      ),
+    ).toBe(true);
+    expect(
+      hasSeekCaughtUp(
+        100,
+        100 + WAVE_SEEK_TOLERANCE_SEC + 0.1,
+        WAVE_SEEK_TOLERANCE_SEC,
+      ),
+    ).toBe(false);
+    expect(hasSeekCaughtUp(100, 50, WAVE_SEEK_TOLERANCE_SEC)).toBe(false);
   });
 
   test('extrapolatePosition advances only while playing and clamps', () => {
