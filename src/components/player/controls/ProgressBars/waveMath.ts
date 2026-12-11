@@ -109,7 +109,7 @@ export function clamp01(v: number): number {
   'worklet';
   // NaN (e.g. position/duration before a track loads) collapses to 0
   // instead of poisoning every downstream x coordinate.
-  return v > 0 ? (v < 1 ? v : 1) : 0;
+  return v > 0 ? Math.min(v, 1) : 0;
 }
 
 /** C1-smooth 0..1 ramp: zero slope at both ends, so tapers have no kink. */
@@ -160,7 +160,7 @@ export function waveEnvelope(x: number, headX: number): number {
 export function waveStepX(headX: number): number {
   'worklet';
   const s = headX / 24;
-  return s < 2 ? 2 : s > WAVE_STEP_X ? WAVE_STEP_X : s;
+  return Math.max(2, Math.min(WAVE_STEP_X, s));
 }
 
 /** Raw travelling-wave shape in [-1, 1] (two harmonics, normalised). */
