@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import ProgressWavy from './ProgressWavy';
+import WavyProgressBar from './ProgressWavy';
 import ProgressBarAPM from './ProgressBar';
 import ProgressFetchBar from './ProgressFetchBar';
 import NativeProgressBarAPM from './NativeProgressBar';
@@ -33,12 +33,17 @@ const NativeProgress = (p: ProgressBarContainerProps) => (
 
 export default function ProgressContainer(p: ProgressBarContainerProps) {
   const playerSetting = useNoxSetting(state => state.playerSetting);
+
+  if (playerSetting.wavyProgressBar) {
+    return <WavyProgressBar {...p} />;
+  }
+
   if (playerSetting.md3slider && playerSetting.nativeBottomTab && isAndroid) {
     return <MD3NativeProgressBar {...p} />;
   }
   return (
     <View>
-      <ProgressWavy />
+      <View style={styles.wavySpacer} />
       {playerSetting.nativeBottomTab ? (
         <NativeProgress {...p} />
       ) : (
@@ -58,5 +63,9 @@ const styles = StyleSheet.create({
   progressContainerAndroidNative: {
     width: '100%',
     marginTop: -22,
+  },
+  wavySpacer: {
+    width: '100%',
+    height: 30,
   },
 });

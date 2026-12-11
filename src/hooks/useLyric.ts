@@ -13,13 +13,22 @@ export interface FetchedLocalLrc {
   localLrc?: string;
 }
 
-export default function useLyric(currentSong?: NoxMedia.Song) {
+export default function useLyric<T>(
+  currentSong?: NoxMedia.Song,
+  parseLrc?: (t: string) => T,
+) {
   const [lrc, setLrc] = useState(i18n.t('Lyric.loading'));
+  const [parsedLrc, setParsedLrc] = useState<T>();
   const [loading, setLoading] = useState(false);
   const [lrcOptions, setLrcOptions] = useState<NoxLyric.NoxFetchedLyric[]>([]);
   const [lrcOption, setLrcOption] = useState<NoxLyric.NoxFetchedLyric>();
   const [searchText, setSearchText] = useState('');
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
+
+  const setLyric = (lyric: string) => {
+    setLrc(lyric);
+    setParsedLrc(parseLrc?.(lyric));
+  };
 
   const loadingWrapper = async (fn: () => Promise<unknown>) => {
     setLoading(true);
@@ -56,7 +65,7 @@ export default function useLyric(currentSong?: NoxMedia.Song) {
         ? await searchLyric(resolvedLyric.lyricKey, resolvedLyric.source)
         : (resolvedLrc.lrc ??
           (await searchLyric(resolvedLrc?.songMid, resolvedLrc?.source)));
-      setLrc(lyric);
+      setLyric(lyric);
       setLrcOption(resolvedLrc);
       updateLyricMapping({
         resolvedLrc,
@@ -132,7 +141,7 @@ export default function useLyric(currentSong?: NoxMedia.Song) {
     setLrcOption({ key: lrcKey, songMid: lrcKey, label: lrcKey });
     setCurrentTimeOffset(localLrcColle.lrcDetail.lyricOffset);
     if (localLrcColle.localLrc) {
-      setLrc(localLrcColle.localLrc);
+      setLyric(localLrcColle.localLrc);
     } else {
       logger.debug('[lrc] local lrc no longer exists, fetching new...');
       logger.debug(
@@ -166,6 +175,7 @@ export default function useLyric(currentSong?: NoxMedia.Song) {
     loading,
     lrc,
     setLrc,
+    parsedLrc,
     lrcOption,
     setLrcOption,
     lrcOptions,

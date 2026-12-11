@@ -92,3 +92,6 @@ nodejs-assets/build-native-modules-MacOS-helper-script-npm.sh
 android/gradle/gradle-daemon-jvm.properties
 .env.local
 /.expo
+
+deleted-eslintignore-backup.txt
+eslint.config.mjs
