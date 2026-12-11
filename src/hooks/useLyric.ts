@@ -25,6 +25,11 @@ export default function useLyric<T>(
   const [searchText, setSearchText] = useState('');
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
 
+  const setLyric = (lyric: string) => {
+    setLrc(lyric);
+    setParsedLrc(parseLrc?.(lyric));
+  };
+
   const loadingWrapper = async (fn: () => Promise<unknown>) => {
     setLoading(true);
     const result = await fn();
@@ -60,8 +65,7 @@ export default function useLyric<T>(
         ? await searchLyric(resolvedLyric.lyricKey, resolvedLyric.source)
         : (resolvedLrc.lrc ??
           (await searchLyric(resolvedLrc?.songMid, resolvedLrc?.source)));
-      setLrc(lyric);
-      setParsedLrc(parseLrc?.(lyric));
+      setLyric(lyric);
       setLrcOption(resolvedLrc);
       updateLyricMapping({
         resolvedLrc,
@@ -137,7 +141,7 @@ export default function useLyric<T>(
     setLrcOption({ key: lrcKey, songMid: lrcKey, label: lrcKey });
     setCurrentTimeOffset(localLrcColle.lrcDetail.lyricOffset);
     if (localLrcColle.localLrc) {
-      setLrc(localLrcColle.localLrc);
+      setLyric(localLrcColle.localLrc);
     } else {
       logger.debug('[lrc] local lrc no longer exists, fetching new...');
       logger.debug(
