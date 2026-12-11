@@ -41,17 +41,8 @@ export default function ProgressContainer(p: ProgressBarContainerProps) {
   if (playerSetting.md3slider && playerSetting.nativeBottomTab && isAndroid) {
     return <MD3NativeProgressBar {...p} />;
   }
-  // The wavy bar is a complete slider (track/thumb/scrubbing drawn in
-  // Skia), so - like the MD3 branch above - it replaces the underlying
-  // bar and its fetch bar instead of overlaying them.
-  if (playerSetting.wavyProgressBar) {
-    return <WavyProgressBar {...p} />;
-  }
   return (
     <View>
-      {/* Spacer preserving the vertical space the old wavy overlay
-          container occupied, so the classic/native layout below it
-          (which overlaps it with marginTop: -22) is unchanged. */}
       <View style={styles.wavySpacer} />
       {playerSetting.nativeBottomTab ? (
         <NativeProgress {...p} />
