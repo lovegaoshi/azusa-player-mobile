@@ -57,7 +57,9 @@ export const SimpleProgressBar = ({
   return (
     <Slider
       onValueChange={v => {
-        onValueChange?.(v);
+        // Report 0..1 like the native/MD3 bars: the store consumer
+        // (miniProgress -> ProgressText) multiplies by duration.
+        onValueChange?.(duration ? v / duration : 0);
         if (v > slidingAtPosition.value) {
           setThumbImage(progressThumbImageRight);
         } else {
