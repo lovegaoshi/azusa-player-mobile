@@ -14,6 +14,7 @@ import {
   useAnimatedReaction,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { colord } from 'colord';
@@ -21,10 +22,17 @@ import { colord } from 'colord';
 import {
   WAVE_HEAD_INSET,
   WAVE_LAYERS,
+  WAVE_SEEK_TOLERANCE_SEC,
+  WAVE_SPEED_MAX,
+  WAVE_SPEED_MIN,
+  WAVE_SPEED_PERIOD,
   WaveLayerSpec,
   extrapolatePosition,
+  hasSeekCaughtUp,
+  modulatedTime,
   progressToHeadX,
   progressToTrackX,
+  scrubGrow,
   waveCrest,
   waveStepX,
 } from './waveMath';
@@ -57,7 +65,7 @@ import {
  *    baseline track, enveloped at the start and at the thumb.
  * 4. It unmounted when paused (pop + clock reset). Now amplitude eases to
  *    a flat track via `playAmount`, and when fully paused the builder
- *    takes a flat shortcut without subscribing to the frame clock.
+ *    takes a flat shortcut path.
  * 5. Width came from `Dimensions.get('window')` with a 0.9 fudge factor.
  *    Now the canvas is measured with onLayout, so the head tracks the
  *    real slider geometry at any size/rotation.
@@ -93,6 +101,14 @@ export interface WavyAnimationProps {
   /** External scrub state, written directly by a gesture on the UI thread. */
   scrubbingSV?: SharedValue<boolean>;
   scrubProgressSV?: SharedValue<number>;
+  /** Optimistic seek target (0..1, -1 = inactive), written by the gesture
+   *  on release: the head holds at the target until the reported position
+   *  catches up (or a timeout clears it), instead of flashing back to the
+   *  pre-seek position while RNTP.seekTo is in flight. */
+  seekHoldSV?: SharedValue<number>;
+  /** Counter incremented by the gesture on seek release to restart the
+   *  speed-modulation cycle from its slowest rate (phase-continuous). */
+  speedResetSV?: SharedValue<number>;
   /** When given, a thumb is drawn at the playhead in this colour. */
   thumbColor?: string;
   /** When given, the full-width unplayed track is drawn in this colour. */
@@ -108,10 +124,14 @@ export interface WavyAnimationProps {
  *  owns its geometry now, so the track sits at the canvas centre. */
 const CENTRELINE = 0.5;
 
-/** Depth of the flat baseline the crests rise from, measured one-sided
- *  from the centreline down (px @30h). 5.5px is 2px deeper than the
- *  original 3.5px, matching the track capsule's +2px total thickness. */
-const BASELINE_HALF = 6.5;
+/** Resting depth of the played fill from its crest base to its bottom
+ *  edge (px @30h). The fill is anchored symmetrically to the animated
+ *  track half-thickness (see buildWaveLayerPath): crest base at the
+ *  track's top edge, bottom at the track's bottom edge plus a fringe of
+ *  (BASELINE_HALF - 2*TRACK_HALF) px that fades out at full press. So
+ *  increasing TRACK_HALF grows the played thickness both up and down,
+ *  while BASELINE_HALF only adjusts that bottom fringe. */
+const BASELINE_HALF = 6;
 
 /** Half-thickness of the unplayed/buffered track capsules (px @30h):
  *  6px thick in total. */
@@ -121,13 +141,19 @@ const TRACK_HALF = 3;
  *  centre reaches both track ends. */
 const THUMB_R = WAVE_HEAD_INSET;
 /** Thumb radius while scrubbing (px @30h). */
-const THUMB_R_SCRUB = 11;
+const THUMB_R_SCRUB = 9;
+/** Hold time (ms) before a press starts growing the bar thickness: a
+ *  short tap (press + release within this window) seeks without any
+ *  thickness change; only a long-press scrub grows the bar. */
+const PRESS_GROW_DELAY_MS = 100;
 interface WaveFrame {
   width: number;
   height: number;
   headX: number;
   tSec: number;
   amount: number;
+  /** 0 = resting thickness, 1 = full press thickness (thumb diameter). */
+  grow: number;
 }
 
 const buildWaveLayerPath = (
@@ -136,8 +162,23 @@ const buildWaveLayerPath = (
   p: WaveFrame,
 ) => {
   'worklet';
-  const centreY = p.height * CENTRELINE - 3;
-  const bottomY = centreY + BASELINE_HALF * (p.height / 30);
+  const heightScale = p.height / 30;
+  // Vertical geometry anchored to the animated track half-thickness
+  // (TRACK_HALF at rest -> THUMB_R_SCRUB at full press, via `grow` from
+  // the thumb-radius animation): the crest base sits at the track's top
+  // edge and the fill's bottom at the track's bottom edge plus a fringe
+  // that fades out at full press. Increasing TRACK_HALF (or pressing)
+  // therefore grows the played thickness both upward (crest base follows
+  // the track top up) and downward (bottom follows the track bottom
+  // down) - previously the crest base was pinned by a fixed -3 shift and
+  // the bottom by BASELINE_HALF, so the played fill only ever grew
+  // downward. The crest also calms down while pressing so the unscaled
+  // peaks don't clip outside the canvas at full thickness.
+  const trackHalf =
+    (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * p.grow) * heightScale;
+  const centreY = p.height * CENTRELINE - trackHalf;
+  const fringe = (BASELINE_HALF - TRACK_HALF * 2) * heightScale * (1 - p.grow);
+  const bottomY = centreY + trackHalf * 2 + fringe;
   if (p.width <= 0 || p.headX <= 0.5) {
     builder.moveTo(0, centreY);
     builder.lineTo(0, bottomY);
@@ -154,9 +195,11 @@ const buildWaveLayerPath = (
   // height): forcing it higher makes a horn protruding above the wave
   // whenever the crest near the left end is in a trough. Clamped for
   // tiny heads.
-  const heightScale = p.height / 30;
-  const capR = Math.min(BASELINE_HALF * heightScale, p.headX);
-  const amplitude = layer.amplitude * heightScale * p.amount;
+  const capRestHalf =
+    (BASELINE_HALF + (THUMB_R_SCRUB - BASELINE_HALF) * p.grow) * heightScale;
+  const capR = Math.min(capRestHalf, p.headX);
+  const amplitude =
+    layer.amplitude * heightScale * p.amount * (1 - 0.8 * p.grow);
   const capTopY = centreY - waveCrest(layer, capR, p.tSec, p.headX) * amplitude;
   const capMidY = (capTopY + bottomY) / 2;
   if (p.amount <= 0.001) {
@@ -223,6 +266,8 @@ export default function WaveAnimation({
   scrubProgress = 0,
   scrubbingSV,
   scrubProgressSV,
+  seekHoldSV,
+  speedResetSV,
   thumbColor,
   trackColor,
   bufferedColor,
@@ -246,23 +291,74 @@ export default function WaveAnimation({
   /** 0 = flat (paused), 1 = full wave (playing); eased on play/pause. */
   const playAmountSV = useSharedValue(playing ? 1 : 0);
   const thumbRSV = useSharedValue(THUMB_R);
-  // External scrub state (from a gesture) wins over the prop-synced copy.
+  const internalSeekHoldSV = useSharedValue(-1);
+  const internalSpeedResetSV = useSharedValue(0);
+  // Speed-modulation phase state: effective wave time is
+  // speedPhaseSV + modulatedTime((clock - speedAnchorSV)/1000). Resetting
+  // folds the elapsed modulated time into speedPhaseSV and re-anchors, so
+  // the rate returns to slowest with no phase jump.
+  const speedAnchorSV = useSharedValue(0);
+  const speedPhaseSV = useSharedValue(0);
+  // External scrub/seek state (from a gesture) wins over the internal copy.
   const effScrubbingSV = scrubbingSV ?? internalScrubbingSV;
   const effScrubProgressSV = scrubProgressSV ?? internalScrubProgressSV;
+  const effSeekHoldSV = seekHoldSV ?? internalSeekHoldSV;
+  const effSpeedResetSV = speedResetSV ?? internalSpeedResetSV;
+
+  // Restart the speed-modulation cycle at its slowest rate, preserving
+  // phase continuity: fold elapsed modulated time into speedPhaseSV and
+  // re-anchor at `now`. Two versions: UI-thread (gesture reactions) and
+  // JS-thread (anchor effect seek/track detection, same maths inline).
+  const resetSpeedPhase = () => {
+    'worklet';
+    const now = clock.value;
+    const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
+    speedPhaseSV.value += modulatedTime(u);
+    speedAnchorSV.value = now;
+  };
+  const resetSpeedPhaseJS = (now: number) => {
+    const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
+    const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+    const amp = (WAVE_SPEED_MAX - WAVE_SPEED_MIN) / 2;
+    const tau =
+      mean * u -
+      ((amp * WAVE_SPEED_PERIOD) / (Math.PI * 2)) *
+        Math.sin((Math.PI * 2 * u) / WAVE_SPEED_PERIOD);
+    speedPhaseSV.value += tau;
+    speedAnchorSV.value = now;
+  };
 
   // Re-anchor the UI-thread extrapolation whenever JS reports a fresh
   // playback position (every progress tick, seek, track change, and on
   // play/pause flips). Reading `clock.value` here is the sync point
   // between the two timelines; a frame of skew is ~0.01% of a track.
+  // Seek/track detection runs BEFORE overwriting the anchor, using the
+  // previous anchor + playing state: a reported position far from the
+  // extrapolation is a seek (or a same-duration track change), and a
+  // duration change is a track change - both restart the speed cycle at
+  // its slowest, and a track change also drops any optimistic seek hold.
   useEffect(() => {
-    playingSV.value = playing;
     if (position !== undefined && duration !== undefined && duration > 0) {
+      const now = clock.value;
+      if (durationSV.value !== duration) {
+        effSeekHoldSV.value = -1;
+        resetSpeedPhaseJS(now);
+      } else {
+        const elapsed = playingSV.value
+          ? Math.max(0, now - anchorClockSV.value) / 1000
+          : 0;
+        const extrapolated = Math.min(duration, anchorPosSV.value + elapsed);
+        if (Math.abs(position - extrapolated) > WAVE_SEEK_TOLERANCE_SEC) {
+          resetSpeedPhaseJS(now);
+        }
+      }
       anchorPosSV.value = position;
       durationSV.value = duration;
-      anchorClockSV.value = clock.value;
+      anchorClockSV.value = now;
     } else {
       durationSV.value = 0;
     }
+    playingSV.value = playing;
   }, [position, duration, playing]);
 
   useEffect(() => {
@@ -292,15 +388,52 @@ export default function WaveAnimation({
     });
   }, [playing]);
 
-  // The thumb grows while scrubbing (resting radius otherwise).
+  // The thumb grows while scrubbing (resting radius otherwise) - and
+  // with it the whole bar thickness, via `grow` derived from thumbRSV in
+  // the frame. Growth is behind a hold timeout: on press the grow
+  // animation is delayed by PRESS_GROW_DELAY_MS, so a short tap cancels
+  // it on release (new assignment replaces the pending animation) and
+  // never changes thickness, while a long-press scrub grows after the
+  // delay. Release always shrinks immediately. Scrub/seek behaviour
+  // itself (head following the finger, seek on release) is unaffected.
   useAnimatedReaction(
     () => effScrubbingSV.value,
     (cur, prev) => {
       if (cur !== prev) {
-        thumbRSV.value = withTiming(cur ? THUMB_R_SCRUB : THUMB_R, {
-          duration: 200,
-          easing: Easing.out(Easing.ease),
-        });
+        thumbRSV.value = cur
+          ? withDelay(
+              PRESS_GROW_DELAY_MS,
+              withTiming(THUMB_R_SCRUB, {
+                duration: 200,
+                easing: Easing.out(Easing.ease),
+              }),
+            )
+          : withTiming(THUMB_R, {
+              duration: 200,
+              easing: Easing.out(Easing.ease),
+            });
+      }
+    },
+  );
+
+  // Speed cycle restarts at its slowest on every play/resume...
+  useAnimatedReaction(
+    () => playingSV.value,
+    (cur, prev) => {
+      if (cur && !prev) {
+        resetSpeedPhase();
+      }
+    },
+  );
+
+  // ...and on every gesture seek release (external counter). Seeks that
+  // bypass this bar's gesture are caught by the anchor-effect detection
+  // above when the new position is reported.
+  useAnimatedReaction(
+    () => effSpeedResetSV.value,
+    (cur, prev) => {
+      if (prev !== null && cur !== prev) {
+        resetSpeedPhase();
       }
     },
   );
@@ -332,16 +465,39 @@ export default function WaveAnimation({
         playingSV.value,
         durationSV.value,
       );
-      p = pos / durationSV.value;
+      // Optimistic seek hold: keep the head at the seek target until the
+      // extrapolated position catches up to it (RNTP.seekTo has landed),
+      // instead of flashing back to the pre-seek position in between.
+      // The holder clears the hold on timeout if the seek never lands.
+      const hold = effSeekHoldSV.value;
+      if (
+        hold >= 0 &&
+        !hasSeekCaughtUp(pos, hold * durationSV.value, WAVE_SEEK_TOLERANCE_SEC)
+      ) {
+        p = hold;
+      } else {
+        if (hold >= 0) {
+          effSeekHoldSV.value = -1;
+        }
+        p = pos / durationSV.value;
+      }
+    } else if (effSeekHoldSV.value >= 0) {
+      p = effSeekHoldSV.value;
     } else {
       p = fallbackProgressSV.value;
     }
     const amount = playAmountSV.value;
+    const speedU = Math.max(0, (clock.value - speedAnchorSV.value) / 1000);
     return {
       width,
       height: heightSV.value,
       headX: progressToHeadX(p, width, WAVE_HEAD_INSET),
-      tSec: amount > 0.001 ? clock.value / 1000 : 0,
+      // Bar thickness growth while pressing, in lockstep with the thumb
+      // radius animation (thumbRSV is driven by the scrub reaction).
+      grow: scrubGrow(thumbRSV.value, THUMB_R, THUMB_R_SCRUB),
+      // Phase-continuous modulated wave time (see modulatedTime): starts
+      // at the slowest rate after each reset, cycles faster/slower.
+      tSec: amount > 0.001 ? speedPhaseSV.value + modulatedTime(speedU) : 0,
       amount,
     };
   });
@@ -371,7 +527,8 @@ export default function WaveAnimation({
       0,
       f.width,
       f.height * CENTRELINE,
-      TRACK_HALF * (f.height / 30),
+      // Thickens to the scrubbing thumb radius while pressing.
+      (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * f.grow) * (f.height / 30),
     );
   });
   const bufferedPath = usePathValue(builder => {
@@ -385,7 +542,7 @@ export default function WaveAnimation({
       f.headX,
       bufferedX,
       f.height * CENTRELINE,
-      TRACK_HALF * (f.height / 30),
+      (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * f.grow) * (f.height / 30),
     );
   });
 

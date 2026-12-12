@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usePlayWhenReady, useProgress } from 'react-native-track-player';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -8,7 +8,11 @@ import { useSharedValue } from 'react-native-reanimated';
 import { colord } from 'colord';
 
 import WaveAnimation from './WavyAnimation';
-import { WAVE_HEAD_INSET, xToProgress } from './waveMath';
+import {
+  WAVE_HEAD_INSET,
+  WAVE_SEEK_HOLD_TIMEOUT_MS,
+  xToProgress,
+} from './waveMath';
 import { useNoxSetting } from '@stores/useApp';
 import { TPSeek } from '@stores/RNObserverStore';
 import { ProgressBarProps } from './ProgressBarProps';
@@ -24,7 +28,10 @@ import appStore from '@stores/appStore';
  * scrub shared values that WaveAnimation reads every frame, so the head
  * follows the finger with no JS round-trip. JS is only notified for the
  * time readout (`onValueChange` -> store) while dragging and for the
- * seek + sliding-state exit on release, mirroring the other bars.
+ * seek + sliding-state exit on release, mirroring the other bars. On
+ * release the head optimistically holds at the seek target until RNTP
+ * confirms the seek (no flash back to the pre-seek position), and the
+ * wave's speed cycle restarts from its slowest.
  * Custom thumb images are not supported here (same as the MD3 bar);
  * the thumb is a drawn circle that grows while scrubbing.
  */
@@ -51,10 +58,40 @@ export default function WavyProgressBar({
   const scrubbingSV = useSharedValue(false);
   const scrubProgressSV = useSharedValue(0);
   const lastSentScrubSV = useSharedValue(-1);
+  // Optimistic seek hold (-1 = inactive) and speed-cycle reset counter,
+  // both written by the gesture worklets and read by WaveAnimation.
+  const seekHoldSV = useSharedValue(-1);
+  const speedResetSV = useSharedValue(0);
+  const seekHoldTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     durationSV.value = duration;
   }, [duration]);
+
+  useEffect(
+    () => () => {
+      if (seekHoldTimeoutRef.current) {
+        clearTimeout(seekHoldTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
+  /** JS-side expiry for the optimistic seek hold: if the reported
+   *  position never catches up to the target (seek failed, exotic
+   *  buffering), release the hold back to the reported position. The
+   *  common case clears the hold earlier from WaveAnimation as soon as
+   *  the position lands within tolerance - then this is a no-op. */
+  const armSeekHoldTimeout = (target: number) => {
+    if (seekHoldTimeoutRef.current) {
+      clearTimeout(seekHoldTimeoutRef.current);
+    }
+    seekHoldTimeoutRef.current = setTimeout(() => {
+      if (seekHoldSV.value === target) {
+        seekHoldSV.value = -1;
+      }
+    }, WAVE_SEEK_HOLD_TIMEOUT_MS);
+  };
 
   /** Touch x -> scrub progress, and returns it. Gesture callbacks are
    *  worklets; this helper is called from them. `e.x` is relative to the
@@ -86,8 +123,15 @@ export default function WavyProgressBar({
     if (!scrubbingSV.value) {
       return;
     }
+    const target = scrubProgressSV.value;
     scrubbingSV.value = false;
-    scheduleOnRN(TPSeek, scrubProgressSV.value * durationSV.value);
+    // Hold the head at the seek target until RNTP confirms the seek, so
+    // it doesn't flash back to the pre-seek position in between; also
+    // restart the wave's speed cycle from its slowest on seek.
+    seekHoldSV.value = target;
+    speedResetSV.value += 1;
+    scheduleOnRN(armSeekHoldTimeout, target);
+    scheduleOnRN(TPSeek, target * durationSV.value);
     scheduleOnRN(exitSliding);
   };
 
@@ -139,6 +183,8 @@ export default function WavyProgressBar({
           duration={duration}
           scrubbingSV={scrubbingSV}
           scrubProgressSV={scrubProgressSV}
+          seekHoldSV={seekHoldSV}
+          speedResetSV={speedResetSV}
           color={playerStyle.customColors.progressMinimumTrackTintColor}
           thumbColor={
             playerStyle.customColors.progressThumbTintColor ??
