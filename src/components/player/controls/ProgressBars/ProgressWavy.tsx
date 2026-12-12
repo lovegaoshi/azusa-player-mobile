@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { usePlayWhenReady, useProgress } from 'react-native-track-player';
+import { useProgress } from 'react-native-track-player';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useStore } from 'zustand';
 import { useSharedValue } from 'react-native-reanimated';
 import { colord } from 'colord';
 
+import usePlaybackState from '@hooks/usePlaybackState';
 import WaveAnimation from './WavyAnimation';
 import {
   WAVE_HEAD_INSET,
@@ -46,11 +47,11 @@ export default function WavyProgressBar({
   progressInterval = 250,
   onValueChange,
 }: ProgressBarProps) {
-  const playWhenReady = usePlayWhenReady();
   const { position, duration } = useProgress(progressInterval, false);
   const playerStyle = useNoxSetting(state => state.playerStyle);
   const enterSliding = useNoxSetting(state => state.enableMiniProgressSliding);
   const exitSliding = useNoxSetting(state => state.disableMiniProgressSliding);
+  const immediateShowPause = useNoxSetting(state => state.immediateShowPause);
   const fetchProgress = useStore(appStore, state => state.fetchProgress);
 
   const widthSV = useSharedValue(0);
@@ -177,7 +178,7 @@ export default function WavyProgressBar({
         }}
       >
         <WaveAnimation
-          playing={playWhenReady}
+          playing={!immediateShowPause}
           progress={duration > 0 ? position / duration : 0}
           position={position}
           duration={duration}
