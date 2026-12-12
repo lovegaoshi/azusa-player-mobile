@@ -298,6 +298,24 @@ export function hasSeekCaughtUp(
   return Math.abs(posSec - targetSec) <= toleranceSec;
 }
 
+/** Normalised bar-thickness growth while pressing/scrubbing, derived from
+ *  the animated thumb radius: 0 at rest radius, 1 at scrub radius. The
+ *  track/wave thickness morphs by this factor so the whole bar grows to
+ *  the (scrubbing) thumb diameter on press and shrinks back on release,
+ *  in lockstep with the thumb animation that drives the radius. */
+export function scrubGrow(
+  thumbRadius: number,
+  restRadius: number,
+  scrubRadius: number,
+): number {
+  'worklet';
+  const range = scrubRadius - restRadius;
+  if (range <= 0) {
+    return 0;
+  }
+  return clamp01((thumbRadius - restRadius) / range);
+}
+
 /** Inverse of `progressToHeadX`: touch x (px, relative to the wave canvas)
  *  back to 0..1 progress, for scrub gestures. */
 export function xToProgress(x: number, width: number, inset: number): number {

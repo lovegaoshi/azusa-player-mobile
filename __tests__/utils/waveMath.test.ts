@@ -14,6 +14,7 @@ import {
   modulatedTime,
   progressToHeadX,
   progressToTrackX,
+  scrubGrow,
   smoothstep,
   waveCrest,
   waveEnvelope,
@@ -327,6 +328,17 @@ describe('waveMath (Samsung-style wavy progress bar)', () => {
     // degenerate widths / NaN collapse to 0 instead of NaN
     expect(xToProgress(10, 10, WAVE_HEAD_INSET)).toBe(0);
     expect(xToProgress(NaN, 350, WAVE_HEAD_INSET)).toBe(0);
+  });
+
+  test('scrubGrow maps thumb radius to 0 at rest, 1 at full press', () => {
+    expect(scrubGrow(7, 7, 11)).toBe(0);
+    expect(scrubGrow(11, 7, 11)).toBe(1);
+    expect(scrubGrow(9, 7, 11)).toBeCloseTo(0.5);
+    // clamped outside the range, degenerate range safe
+    expect(scrubGrow(3, 7, 11)).toBe(0);
+    expect(scrubGrow(20, 7, 11)).toBe(1);
+    expect(scrubGrow(9, 7, 7)).toBe(0);
+    expect(scrubGrow(NaN, 7, 11)).toBe(0);
   });
 
   test('progressToTrackX spans the full width (buffered end flush)', () => {

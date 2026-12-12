@@ -14,6 +14,7 @@ import {
   useAnimatedReaction,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { colord } from 'colord';
@@ -31,6 +32,7 @@ import {
   modulatedTime,
   progressToHeadX,
   progressToTrackX,
+  scrubGrow,
   waveCrest,
   waveStepX,
 } from './waveMath';
@@ -122,10 +124,14 @@ export interface WavyAnimationProps {
  *  owns its geometry now, so the track sits at the canvas centre. */
 const CENTRELINE = 0.5;
 
-/** Depth of the flat baseline the crests rise from, measured one-sided
- *  from the centreline down (px @30h). 5.5px is 2px deeper than the
- *  original 3.5px, matching the track capsule's +2px total thickness. */
-const BASELINE_HALF = 6.5;
+/** Resting depth of the played fill from its crest base to its bottom
+ *  edge (px @30h). The fill is anchored symmetrically to the animated
+ *  track half-thickness (see buildWaveLayerPath): crest base at the
+ *  track's top edge, bottom at the track's bottom edge plus a fringe of
+ *  (BASELINE_HALF - 2*TRACK_HALF) px that fades out at full press. So
+ *  increasing TRACK_HALF grows the played thickness both up and down,
+ *  while BASELINE_HALF only adjusts that bottom fringe. */
+const BASELINE_HALF = 6;
 
 /** Half-thickness of the unplayed/buffered track capsules (px @30h):
  *  6px thick in total. */
@@ -135,13 +141,19 @@ const TRACK_HALF = 3;
  *  centre reaches both track ends. */
 const THUMB_R = WAVE_HEAD_INSET;
 /** Thumb radius while scrubbing (px @30h). */
-const THUMB_R_SCRUB = 11;
+const THUMB_R_SCRUB = 9;
+/** Hold time (ms) before a press starts growing the bar thickness: a
+ *  short tap (press + release within this window) seeks without any
+ *  thickness change; only a long-press scrub grows the bar. */
+const PRESS_GROW_DELAY_MS = 100;
 interface WaveFrame {
   width: number;
   height: number;
   headX: number;
   tSec: number;
   amount: number;
+  /** 0 = resting thickness, 1 = full press thickness (thumb diameter). */
+  grow: number;
 }
 
 const buildWaveLayerPath = (
@@ -150,8 +162,23 @@ const buildWaveLayerPath = (
   p: WaveFrame,
 ) => {
   'worklet';
-  const centreY = p.height * CENTRELINE - 3;
-  const bottomY = centreY + BASELINE_HALF * (p.height / 30);
+  const heightScale = p.height / 30;
+  // Vertical geometry anchored to the animated track half-thickness
+  // (TRACK_HALF at rest -> THUMB_R_SCRUB at full press, via `grow` from
+  // the thumb-radius animation): the crest base sits at the track's top
+  // edge and the fill's bottom at the track's bottom edge plus a fringe
+  // that fades out at full press. Increasing TRACK_HALF (or pressing)
+  // therefore grows the played thickness both upward (crest base follows
+  // the track top up) and downward (bottom follows the track bottom
+  // down) - previously the crest base was pinned by a fixed -3 shift and
+  // the bottom by BASELINE_HALF, so the played fill only ever grew
+  // downward. The crest also calms down while pressing so the unscaled
+  // peaks don't clip outside the canvas at full thickness.
+  const trackHalf =
+    (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * p.grow) * heightScale;
+  const centreY = p.height * CENTRELINE - trackHalf;
+  const fringe = (BASELINE_HALF - TRACK_HALF * 2) * heightScale * (1 - p.grow);
+  const bottomY = centreY + trackHalf * 2 + fringe;
   if (p.width <= 0 || p.headX <= 0.5) {
     builder.moveTo(0, centreY);
     builder.lineTo(0, bottomY);
@@ -168,9 +195,11 @@ const buildWaveLayerPath = (
   // height): forcing it higher makes a horn protruding above the wave
   // whenever the crest near the left end is in a trough. Clamped for
   // tiny heads.
-  const heightScale = p.height / 30;
-  const capR = Math.min(BASELINE_HALF * heightScale, p.headX);
-  const amplitude = layer.amplitude * heightScale * p.amount;
+  const capRestHalf =
+    (BASELINE_HALF + (THUMB_R_SCRUB - BASELINE_HALF) * p.grow) * heightScale;
+  const capR = Math.min(capRestHalf, p.headX);
+  const amplitude =
+    layer.amplitude * heightScale * p.amount * (1 - 0.8 * p.grow);
   const capTopY = centreY - waveCrest(layer, capR, p.tSec, p.headX) * amplitude;
   const capMidY = (capTopY + bottomY) / 2;
   if (p.amount <= 0.001) {
@@ -359,15 +388,30 @@ export default function WaveAnimation({
     });
   }, [playing]);
 
-  // The thumb grows while scrubbing (resting radius otherwise).
+  // The thumb grows while scrubbing (resting radius otherwise) - and
+  // with it the whole bar thickness, via `grow` derived from thumbRSV in
+  // the frame. Growth is behind a hold timeout: on press the grow
+  // animation is delayed by PRESS_GROW_DELAY_MS, so a short tap cancels
+  // it on release (new assignment replaces the pending animation) and
+  // never changes thickness, while a long-press scrub grows after the
+  // delay. Release always shrinks immediately. Scrub/seek behaviour
+  // itself (head following the finger, seek on release) is unaffected.
   useAnimatedReaction(
     () => effScrubbingSV.value,
     (cur, prev) => {
       if (cur !== prev) {
-        thumbRSV.value = withTiming(cur ? THUMB_R_SCRUB : THUMB_R, {
-          duration: 200,
-          easing: Easing.out(Easing.ease),
-        });
+        thumbRSV.value = cur
+          ? withDelay(
+              PRESS_GROW_DELAY_MS,
+              withTiming(THUMB_R_SCRUB, {
+                duration: 200,
+                easing: Easing.out(Easing.ease),
+              }),
+            )
+          : withTiming(THUMB_R, {
+              duration: 200,
+              easing: Easing.out(Easing.ease),
+            });
       }
     },
   );
@@ -448,6 +492,9 @@ export default function WaveAnimation({
       width,
       height: heightSV.value,
       headX: progressToHeadX(p, width, WAVE_HEAD_INSET),
+      // Bar thickness growth while pressing, in lockstep with the thumb
+      // radius animation (thumbRSV is driven by the scrub reaction).
+      grow: scrubGrow(thumbRSV.value, THUMB_R, THUMB_R_SCRUB),
       // Phase-continuous modulated wave time (see modulatedTime): starts
       // at the slowest rate after each reset, cycles faster/slower.
       tSec: amount > 0.001 ? speedPhaseSV.value + modulatedTime(speedU) : 0,
@@ -480,7 +527,8 @@ export default function WaveAnimation({
       0,
       f.width,
       f.height * CENTRELINE,
-      TRACK_HALF * (f.height / 30),
+      // Thickens to the scrubbing thumb radius while pressing.
+      (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * f.grow) * (f.height / 30),
     );
   });
   const bufferedPath = usePathValue(builder => {
@@ -494,7 +542,7 @@ export default function WaveAnimation({
       f.headX,
       bufferedX,
       f.height * CENTRELINE,
-      TRACK_HALF * (f.height / 30),
+      (TRACK_HALF + (THUMB_R_SCRUB - TRACK_HALF) * f.grow) * (f.height / 30),
     );
   });
 
