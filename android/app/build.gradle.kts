@@ -105,7 +105,7 @@ react {
     autolinkLibrariesWithApp()
 }
 
-val appVersionCode = 631
+val appVersionCode = 632
 
 val enableSeparateBuildPerCPUArchitecture = true
 
