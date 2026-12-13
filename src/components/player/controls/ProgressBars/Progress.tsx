@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useProgress } from 'react-native-track-player';
 import { useDebounce } from 'use-debounce';
+import { useTranslation } from 'react-i18next';
 
 import ProgressContainer from './ProgressContainer';
 import { useNoxSetting } from '@stores/useApp';
@@ -52,13 +53,14 @@ const ProgressText = () => {
 };
 
 export const Progress = ({ live }: { live?: boolean }) => {
+  const { t } = useTranslation();
   const playerStyle = useNoxSetting(state => state.playerStyle);
   const setMiniProgress = useNoxSetting(state => state.setMiniProgress);
 
   return live ? (
     <View style={styles.liveContainer}>
       <Text style={[styles.liveText, { color: playerStyle.colors.primary }]}>
-        Live Stream
+        {t('Player.liveStream')}
       </Text>
     </View>
   ) : (

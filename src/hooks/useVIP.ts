@@ -26,7 +26,7 @@ const initRevenueCatWeb = async (userid?: string) => {
   const mUserid = userid ?? (await getUser()).mid;
   if (mUserid === undefined) {
     // logger.error('[initRevenueCatWeb] mid is undefined');
-    // setSnackMsg(i18n.t('Billing.MustLoginBilibili'));
+    // setSnackMsg(i18n.t('Billing.BiliUserNotLoggedIn'));
     throw new Error('[initRevenueCatWeb] mid is undefined');
   }
   logger.info(`[APMVIP] ${mUserid}`);

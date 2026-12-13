@@ -6,6 +6,7 @@ import { useDrawerProgress } from '@react-navigation/drawer';
 import { DrawerNavigationHelpers } from '@react-navigation/drawer/lib/typescript/src/types';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAnimatedReaction } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 
 import RectButton from '@components/commonui/RectButton';
 import { useNoxSetting } from '@stores/useApp';
@@ -50,6 +51,7 @@ export const Playlists = ({
   drawerOpen?: boolean;
 }) => {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const { t } = useTranslation();
   const noxNavigation = useNavigation(navigation);
   const isLandscape = useIsLandscape();
   const currentPlaylist = useNoxSetting(state => state.currentPlaylist);
@@ -72,9 +74,12 @@ export const Playlists = ({
   const [newPlaylistDialogOpen, setNewPlaylistDialogOpen] = useState(false);
 
   const confirmOnDelete = (playlistId: string) => {
+    const playlist = {
+      title: playlists[playlistId]?.title ?? playlistId,
+    };
     TwoWayAlert(
-      `Delete ${playlists[playlistId]?.title ?? playlistId}?`,
-      `Are you sure to delete playlist ${playlists[playlistId]?.title ?? playlistId}?`,
+      t('PlaylistOperations.deleteListTitle', { playlist }),
+      t('PlaylistOperations.deleteListMsg', { playlist }),
       () => removePlaylist(playlistId),
     );
   };

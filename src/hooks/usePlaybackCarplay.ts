@@ -84,7 +84,7 @@ export const setupCarplayTemplate = async ({
   const playlistTemplate = new ListTemplate({
     id: Templates.Playlist,
     sections: [nowPlayingSection, playlistSection],
-    title: 'List Template',
+    title: t('AndroidAuto.ListTemplate'),
     tabTitle: 'APM',
     onItemSelect: async item => {
       if (item.index === 0) {

@@ -1,4 +1,5 @@
 import { ClientType } from 'youtubei.js';
+import i18n from 'i18next';
 
 import { LrcSource } from '@enums/LyricFetch';
 import logger from '../Logger';
@@ -29,7 +30,7 @@ const getLrcOptions = async (
         key: song.bvid,
         songMid: song.bvid,
         source: LrcSource.YT,
-        label: `[YT] Closed captions`,
+        label: `[YT] ${i18n.t('Lyric.closedCaptions')}`,
       },
     ];
   } catch {

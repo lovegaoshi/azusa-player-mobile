@@ -28,7 +28,7 @@ export default function PlayerSettingItems({
   const fontScaleString = fontScaleOptions.map((_, index) =>
     t(`AppearanceSettings.fontScale${index}`),
   );
-  const lyricFontScaleString = fontScaleOptions.map((_, index) =>
+  const lyricFontScaleString = lyricFontScaleOptions.map((_, index) =>
     t(`AppearanceSettings.lyricFontScale${index}`),
   );
 

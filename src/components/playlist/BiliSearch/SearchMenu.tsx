@@ -40,7 +40,7 @@ export default function BiliSearchMenu({
     const location = await chooseLocalMediaFolderAndroid();
     switch (location.reason) {
       case FilePickerResult.NoPermission:
-        OneWayAlert('dude', 'this aint gonna work without permissions');
+        OneWayAlert(t('Menu.noPermissionTitle'), t('Menu.noPermissionMessage'));
         break;
       case FilePickerResult.Success:
         setSearchVal(`local://${location.relativePath}`);

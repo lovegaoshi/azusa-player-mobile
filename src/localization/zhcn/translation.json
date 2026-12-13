@@ -10,7 +10,9 @@
     "errorTitle": "欧！漏！",
     "errorContent": "你不应该来到这里",
     "loading": "正在加载{{name}}的主页...",
-    "subscribers": "粉丝数：{{c}}"
+    "subscribers": "粉丝数：{{c}}",
+    "SiteNotSupported": "该来源不支持艺术家主页",
+    "albums": "专辑"
   },
   "Equalizer": {
     "EqualizerOptionsName": "EQ均衡器",
@@ -95,7 +97,11 @@
     "cancel": "算了",
     "addEntry": "添加",
     "zero": "清零",
-    "nullify": "重置"
+    "nullify": "重置",
+    "resetAppTitle": "重置",
+    "resetAppMessage": "确定要重置应用吗？",
+    "clear": "清除",
+    "copy": "复制"
   },
   "CopiedPlaylistDialog": { "title": "将 {{title}} 送往..." },
   "NewPlaylistDialog": {
@@ -120,7 +126,7 @@
   "SetMVDialog": {
     "title": "为{{song.name}} 选择动态背景...",
     "label": "BV号",
-    "MVSynclabel": "与歌曲同步？",
+    "MVSyncLabel": "与歌曲同步？",
     "MVHideLabel": "隐藏专辑封面"
   },
   "PlaylistsDrawer": {
@@ -158,7 +164,7 @@
     "clearPlaylistTitle": "清空歌单",
     "removePlaylistTitle": "删除歌单",
     "all": "所有歌单",
-    "SortDiagTitle": "排序...",
+    "sortDiagTitle": "排序...",
     "sortDialogTitle": "为歌单 {{playlist.title}} 排序...",
     "ascending": "顺序?",
     "sortTitle": "歌曲名",
@@ -169,7 +175,8 @@
     "sortPlayCount": "播放次数",
     "sortPreviousOrder": "之前的顺序",
     "sortAsIs": "原顺序",
-    "searchListName": "搜索歌单"
+    "searchListName": "搜索歌单",
+    "refreshFailed": "歌单刷新失败"
   },
   "Download": {
     "downloadingNotifTitle": "APM正在下载...",
@@ -180,6 +187,17 @@
     "downloaded": "{{song.parsedName}} 缓存到了音乐/APM文件夹！",
     "downloadFailed": "{{song.parsedName}} 缓存失败"
   },
+  "DownloadSettings": {
+    "Off": "未设置",
+    "DownloadLocationName": "下载位置",
+    "DownloadLocationDesc": "歌曲下载到的文件夹",
+    "downloadToMp3Name": "转换为MP3",
+    "downloadToMp3Desc": "将下载的歌曲转换为MP3",
+    "downloadID3V2Name": "写入ID3v2标签",
+    "downloadID3V2Desc": "将ID3v2标签写入下载的歌曲",
+    "downloadEmbedAlbumCoverName": "嵌入专辑封面",
+    "downloadEmbedAlbumCoverDesc": "将专辑封面嵌入下载的歌曲"
+  },
   "SongOperations": {
     "setMV": "动态背景",
     "songDownloadTitle": "下载",
@@ -189,6 +207,7 @@
     "BVIDSearchTitle": "bv号搜索",
     "songStartRadio": "播放电台",
     "songR128gain": "回放增益",
+    "r128gainTitle": "{{song.parsedName}} 的R128Gain",
     "abrepeat": "AB重复",
     "abrepeatTitle": "{{song.parsedName}} A-B重复",
     "songRemoveTitle": "删除歌曲",
@@ -200,8 +219,6 @@
     "selectedSongsAndSong": "{{name}} 和另外{{count}}首歌..."
   },
   "GeneralSettings": {
-    "selectPhotoName": "选择照片",
-    "selectPhotoDesc": "选择照片为背景",
     "autoRSSUpdateName": "自动更新歌单订阅",
     "autoRSSUpdateDesc": "每天打开歌单时自动更新歌单的订阅",
     "parseSongNameName": "提取歌名",
@@ -265,7 +282,9 @@
     "fastBiliSearchName": "快速b站搜索",
     "fastBiliSearchDesc": "使用b站搜索时不解析分p内容",
     "suggestedSkipLongVideoName": "推荐播放跳过长视频",
-    "suggestedSkipLongVideoDesc": "推荐播放时跳过超过10分钟的视频"
+    "suggestedSkipLongVideoDesc": "推荐播放时跳过超过10分钟的视频",
+    "beatMatchCrossfadeName": "节拍对齐交叉淡化",
+    "beatMatchCrossfadeDesc": "切歌交叉淡化时对齐节拍"
   },
   "PlaybackSettings": {
     "GeneralSettingName": "播放",
@@ -283,6 +302,8 @@
     "FadeTitle": "设置淡入淡出 (毫秒)",
     "artworkResName": "专辑封面分辨率",
     "artworkResDesc": "降低专辑封面分辨率(？？？)",
+    "artworkResTitle": "专辑封面分辨率",
+    "tpVolumeSlider": "TP音量滑块",
     "crossfadeName": "交叉渐变",
     "crossfadeDesc": "交叉渐变区间（需重启）",
     "crossfadeTitle": "设置交叉渐变 (毫秒)",
@@ -342,13 +363,16 @@
     "LanguageOptionsTitle": "更改语言",
     "LoginName": "B站登录",
     "LoginDesc": "二维码或填入cookie登录b站",
+    "DebugPanelName": "调试面板",
+    "DebugPanelDesc": "显示调试面板",
     "FeatureNotImplemented": "功能孩妹实现"
   },
   "AList": {
     "Name": "Alist",
     "Add": "添加AList站点密钥",
     "Site": "站点",
-    "Password": "密钥"
+    "Password": "密钥",
+    "SitePath": "站点路径"
   },
   "PluginSettings": {
     "UpdatingRegExpFromGithub": "从 Github 更新 RegExp 规则...",
@@ -421,6 +445,7 @@
     "hideCoverInMobileName": "不显示歌封面",
     "hideCoverInMobileDesc": "移动端不显示歌封面",
     "cropArtworkName": "裁剪专辑封面",
+    "cropArtworkTitle": "裁剪专辑封面",
     "cropArtworkDesc": "是否将专辑封面裁剪为正方形",
     "cropArtwork0": "不",
     "cropArtwork1": "自动",
@@ -437,6 +462,7 @@
     "Github": "Github",
     "PersonalCloud": "私有云",
     "ExportLocation": "选择同步方式：",
+    "SyncCheck": "选择要导入的歌单",
     "DropboxUploadSuccess": "歌单上传到Dropbox成功！",
     "DropboxUploadFail": "云端歌单不存在",
     "DropboxUploadFailSnackbar": "歌单上传到Dropbox失败，错误记录在控制台里",
@@ -497,6 +523,15 @@
     "SearchFailMsg": "读入自定义皮肤JSON出错",
     "SearchBarLabel": "自定义皮肤JSON网址"
   },
+  "MFSDK": {
+    "SearchFailMsg": "加载MusicFree插件失败",
+    "url": "MusicFree插件网址"
+  },
+  "OTA": {
+    "running": "正在OTA更新...",
+    "success": "OTA更新成功",
+    "failed": "OTA更新失败"
+  },
   "About": {
     "Disclaimer1": "本项目及其内容与哔哩哔哩公司或其任何关联公司和子公司无关、资助、授权、认可或以任何方式关联。（但我们真的很想，打电话给我们）",
     "Disclaimer2": "本项目中使用的任何商标、服务标记、商号或其他知识产权均归各自所有者所有。",
@@ -506,7 +541,8 @@
     "PlaylistTab": "播放列表",
     "NowPlayingTab": "正在播放",
     "GoToNowPlayingTab": "转到现在播放",
-    "PlayingShuffle": "不匹配！改为洗牌..."
+    "PlayingShuffle": "不匹配！改为洗牌...",
+    "ListTemplate": "列表"
   },
   "PlaylistRegex": {
     "absoluteMatch": "绝对匹配",
@@ -518,7 +554,13 @@
     "regexMatch": "Regex"
   },
   "Accessibility": { "gif": "GIF" },
-  "Menu": { "local": "本地" },
+  "Player": { "liveStream": "直播" },
+  "console": { "log": "console.log" },
+  "Menu": {
+    "local": "本地",
+    "noPermissionTitle": "没有权限",
+    "noPermissionMessage": "缺少权限，此功能无法使用"
+  },
   "Lyric": {
     "loading": "正在加载...",
     "failedToFetch": "歌词加载失败,请手动搜索",
@@ -526,7 +568,8 @@
     "options": "更多",
     "changeLyric": "更换歌词",
     "Search": "歌词搜索",
-    "offset": "歌词时间调整"
+    "offset": "歌词时间调整",
+    "closedCaptions": "字幕"
   },
   "PlaylistAnalytics": {
     "title": "歌单 {{val}} 的统计信息",
