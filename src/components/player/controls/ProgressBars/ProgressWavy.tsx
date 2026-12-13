@@ -7,7 +7,6 @@ import { useStore } from 'zustand';
 import { useSharedValue } from 'react-native-reanimated';
 import { colord } from 'colord';
 
-import usePlaybackState from '@hooks/usePlaybackState';
 import WaveAnimation from './WavyAnimation';
 import {
   WAVE_HEAD_INSET,

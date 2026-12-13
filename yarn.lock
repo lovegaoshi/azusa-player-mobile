@@ -10123,7 +10123,7 @@ __metadata:
     react-native-gesture-handler: "npm:~3.5.1"
     react-native-get-random-values: "npm:^2.1.0"
     react-native-image-colors: "npm:^2.7.0"
-    react-native-lyric: "https://github.com/lovegaoshi/react-native-lyric.git#commit=e5954b17f26c00104636739aef038e1541cffd74"
+    react-native-lyric: "https://github.com/lovegaoshi/react-native-lyric.git#commit=3622d6d38df810e2e086f6f282d251d180aeba8d"
     react-native-nitro-modules: "npm:^0.37.2"
     react-native-notify-kit: "npm:^10.10.3"
     react-native-ota-hot-update: "npm:2.2.2"
@@ -21556,9 +21556,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=e5954b17f26c00104636739aef038e1541cffd74":
+"react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=3622d6d38df810e2e086f6f282d251d180aeba8d":
   version: 1.0.1
-  resolution: "react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=e5954b17f26c00104636739aef038e1541cffd74"
+  resolution: "react-native-lyric@https://github.com/lovegaoshi/react-native-lyric.git#commit=3622d6d38df810e2e086f6f282d251d180aeba8d"
   peerDependencies:
     "@legendapp/list": "*"
     "@react-native-masked-view/masked-view": ^0.3.1
@@ -21573,7 +21573,7 @@ __metadata:
       optional: true
     react-native-skia:
       optional: true
-  checksum: 10c0/2345ff5c389c58d7d667721e15823a3773bf1728d8673e9fe5d635bcc82e788cb2f10935861dc992a6fdbabfa5f7ffec013355996895132d9a1c43c6a50ff84f
+  checksum: 10c0/99d4072ee2c14eef3c936130222a5d0e5aab46e5fc75ea54c73a0cc7cb7c02ca4de8ead0b605361fa1eb02a7756f2dc2483896cfec709dc9ccce7c7b887a9d77
   languageName: node
   linkType: hard
 
