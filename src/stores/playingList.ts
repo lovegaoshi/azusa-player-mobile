@@ -6,7 +6,7 @@ import { clearPlaylistUninterrupted } from '@utils/RNTPUtils';
 import { NoxRepeatMode } from '../enums/RepeatMode';
 import { savePlayMode } from '@utils/ChromeStorage';
 import logger from '@utils/Logger';
-import { shuffle } from '@utils/Utils';
+import { shuffle } from '@utils/shuffle';
 
 interface NoxPlaylistStore {
   playingList: NoxMedia.Song[];
