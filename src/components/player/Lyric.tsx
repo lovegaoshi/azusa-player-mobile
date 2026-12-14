@@ -85,7 +85,7 @@ export const LyricView = ({
   style = styles.container,
   fadeEffect = true,
   usedLyric,
-  scrollToViewPosition = 0.4,
+  scrollToViewPosition = 0.46,
   PIP,
 }: LyricViewProps) => {
   const isLandscape = useIsLandscape();
