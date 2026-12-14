@@ -78,7 +78,7 @@ const MainBackground = () => {
   React.useEffect(() => {
     return AppState.addEventListener('change', nextAppState => {
       if (nextAppState !== 'active') {
-        return;
+        return player.pause();
       }
       try {
         setTimeout(() => {
