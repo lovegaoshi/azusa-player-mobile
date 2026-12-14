@@ -1,6 +1,7 @@
 import hotUpdate from 'react-native-ota-hot-update';
 import { Alert, Platform } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
+import i18n from 'i18next';
 
 // eslint-disable-next-line import/no-unresolved
 import { LOCKHASH } from '@env';
@@ -26,9 +27,9 @@ export const onCheckGitVersion = async () => {
       console.log('Update successful!');
     },
     updateFail: message => {
-      Alert.alert('Update failed!', String(message), [
+      Alert.alert(i18n.t('OTA.failed'), String(message), [
         {
-          text: 'Cancel',
+          text: i18n.t('Dialog.cancel'),
           onPress: () => console.log('Cancel Pressed'),
           style: 'cancel',
         },

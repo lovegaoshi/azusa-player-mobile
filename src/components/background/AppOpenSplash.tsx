@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEventListener } from 'expo';
+import { useTranslation } from 'react-i18next';
 
 import { randomChoice } from '@utils/Utils';
 import useTanakaAmazingCommodities from '@hooks/useTanakaAmazingCommodities';
@@ -110,6 +111,7 @@ const AppOpenSplash = ({ setIsSplashReady }: Props) => {
 };
 
 export default function AppOpenSplashView(p: Props) {
+  const { t } = useTranslation();
   const pressingCount = React.useRef(0);
   const { TwoWayAlert } = useAlert();
 
@@ -118,7 +120,11 @@ export default function AppOpenSplashView(p: Props) {
       onPress={() => {
         pressingCount.current++;
         if (pressingCount.current > 5) {
-          TwoWayAlert('Reset', 'Are you sure to reset the app?', clearStorage);
+          TwoWayAlert(
+            t('Dialog.resetAppTitle'),
+            t('Dialog.resetAppMessage'),
+            clearStorage,
+          );
         }
       }}
     >

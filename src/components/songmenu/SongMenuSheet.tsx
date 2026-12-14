@@ -103,7 +103,7 @@ export default function SongMenuSheet() {
   const onR128Gain = async () => {
     showSheet(false);
     Alert.alert(
-      `R128Gain of ${song.parsedName}`,
+      t('SongOperations.r128gainTitle', { song }),
       `${await getR128Gain(song.id)} dB`,
       [
         {

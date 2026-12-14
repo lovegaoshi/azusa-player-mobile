@@ -208,7 +208,7 @@ const Artist = ({ navigation }: NoxComponent.StackNavigationProps) => {
             <YTSongRow
               key={v.data[0].cover}
               playlists={v.data}
-              title={t(v.name ?? 'Albums')}
+              title={v.name || t('Artist.albums')}
             />
           ))}
         <View style={ItemSelectStyles.skinItemTextContainer}>

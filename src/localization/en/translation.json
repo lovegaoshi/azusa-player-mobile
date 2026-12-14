@@ -10,7 +10,9 @@
     "errorTitle": "Uh oh...",
     "errorContent": "Nothing will be displayed. You shouldnt be here.",
     "loading": "Now Loading: {{name}}'s Artist Page",
-    "subscribers": "{{c}} subscribers"
+    "subscribers": "{{c}} subscribers",
+    "SiteNotSupported": "Artist page is not supported for this site",
+    "albums": "Albums"
   },
   "Equalizer": {
     "EqualizerOptionsName": "Equalizer",
@@ -95,7 +97,11 @@
     "cancel": "Cancel",
     "addEntry": "Add",
     "zero": "Zero",
-    "nullify": "Nullify"
+    "nullify": "Nullify",
+    "resetAppTitle": "Reset",
+    "resetAppMessage": "Are you sure to reset the app?",
+    "clear": "Clear",
+    "copy": "Copy"
   },
   "CopiedPlaylistDialog": { "title": "Send {{title}} to..." },
   "NewPlaylistDialog": {
@@ -169,7 +175,8 @@
     "sortPlayCount": "play count",
     "sortPreviousOrder": "previous",
     "sortAsIs": "as is",
-    "searchListName": "Search"
+    "searchListName": "Search",
+    "refreshFailed": "Playlist refresh failed"
   },
   "Download": {
     "downloadingNotifTitle": "Downloading...",
@@ -180,6 +187,17 @@
     "downloaded": "{{song.parsedName}} is downloaded to Music/APM",
     "downloadFailed": "{{song.parsedName}} download failed"
   },
+  "DownloadSettings": {
+    "Off": "Off",
+    "DownloadLocationName": "Download Location",
+    "DownloadLocationDesc": "Folder songs are downloaded to",
+    "downloadToMp3Name": "Convert to MP3",
+    "downloadToMp3Desc": "Convert downloaded songs to MP3",
+    "downloadID3V2Name": "Write ID3v2 tags",
+    "downloadID3V2Desc": "Write ID3v2 tags to downloaded songs",
+    "downloadEmbedAlbumCoverName": "Embed album cover",
+    "downloadEmbedAlbumCoverDesc": "Embed album artwork into downloaded songs"
+  },
   "SongOperations": {
     "setMV": "Live Background",
     "songDownloadTitle": "Download",
@@ -189,6 +207,7 @@
     "BVIDSearchTitle": "Search in Bilibili",
     "songStartRadio": "Start Radio",
     "songR128gain": "R128Gain",
+    "r128gainTitle": "R128Gain of {{song.parsedName}}",
     "abrepeat": "ABrepeat",
     "abrepeatTitle": "{{song.parsedName}} A-B repeat",
     "songRemoveTitle": "Remove",
@@ -218,8 +237,8 @@
     "prefetchTrackDesc": "Prefetch the next track (only works when cache is enabled)",
     "smartShuffleName": "Smart Shuffle",
     "smartShuffleDesc": "Shuffle songs that the next song is different from the previous",
-    "chatGPTResolveNameName": "ChatGPT on Songs",
-    "chatGPTResolveNameDesc": "TODO: Use chatGPT to resolve song names",
+    "chatGPTResolveSongNameName": "ChatGPT on Songs",
+    "chatGPTResolveSongNameDesc": "TODO: Use chatGPT to resolve song names",
     "lyricTapName": "Seek on Lyric Tap",
     "lyricTapDesc": "Seek to song when tapping on lyrics",
     "initYtbiOnStartName": "Initialize ytbi on start",
@@ -263,7 +282,9 @@
     "fastBiliSearchName": "Fast Bilibili Search",
     "fastBiliSearchDesc": "Do not search for bilibili video episodes.",
     "suggestedSkipLongVideoName": "Skip Long Recommended Video",
-    "suggestedSkipLongVideoDesc": "Skip > 10 min videos when in playing suggested mode."
+    "suggestedSkipLongVideoDesc": "Skip > 10 min videos when in playing suggested mode.",
+    "beatMatchCrossfadeName": "Beat-matched Crossfade",
+    "beatMatchCrossfadeDesc": "Match beats when crossfading between songs"
   },
   "PlaybackSettings": {
     "GeneralSettingName": "Playback",
@@ -283,6 +304,8 @@
     "crossfadeDesc": "enable crossfading (need restart).",
     "artworkResName": "Artwork Resolution",
     "artworkResDesc": "rescale artwork resolution during scaling (why? i dont know)",
+    "artworkResTitle": "Artwork Resolution",
+    "tpVolumeSlider": "TP.Volume Slider",
     "crossfadeTitle": "Set Fade In/out (ms)",
     "VersionCheckName": "Check Version",
     "VersionCheckDesc": "Check latest version released on github.",
@@ -340,13 +363,16 @@
     "LanguageOptionsTitle": "Change Language",
     "LoginName": "Bilibili Login",
     "LoginDesc": "login to bilibili",
+    "DebugPanelName": "Debug Panel",
+    "DebugPanelDesc": "Show debug panel",
     "FeatureNotImplemented": "Feature not implemented"
   },
   "AList": {
     "Name": "Alist",
     "Add": "Add Alist Creds",
     "Site": "Site",
-    "Password": "Password"
+    "Password": "Password",
+    "SitePath": "Site Path"
   },
   "PluginSettings": {
     "UpdatingRegExpFromGithub": "Update RegExp rules from Github...",
@@ -419,6 +445,7 @@
     "hideCoverInMobileName": "Hide album cover",
     "hideCoverInMobileDesc": "Hide the album cover.",
     "cropArtworkName": "Crop album cover",
+    "cropArtworkTitle": "Crop album cover",
     "cropArtworkDesc": "Controls when to crop the album cover",
     "cropArtwork0": "Do NOT crop",
     "cropArtwork1": "Automatic",
@@ -435,18 +462,19 @@
     "Github": "Github",
     "PersonalCloud": "Personal Cloud",
     "ExportLocation": "Select Sync:",
+    "SyncCheck": "Select playlists to import",
     "DropboxUploadSuccess": "APM playlists synced to Dropbox!",
     "DropboxUploadFail": "APM playlists failed to sync 2 dropbox",
     "DropboxUploadFailSnackbar": "APM playlists failed to sync to Dropbox!",
     "DropboxDownloadSuccess": "APM playlists synced from dropbox!",
     "DropboxDownloadFail": "APM playlists DNE on dropbox",
     "DropboxDownloadFailSnackbar": "APM playlists failed to sync from dropbox",
-    "PersonalCloudUploadSuccess": "歌单上传到PersonalCloud成功！",
-    "PersonalCloudUploadFail": "云端歌单不存在",
-    "PersonalCloudUploadFailSnackbar": "歌单上传到PersonalCloud失败，错误记录在控制台里",
-    "PersonalCloudDownloadSuccess": "歌单同步自PersonalCloud成功！",
-    "PersonalCloudDownloadFail": "云端歌单不存在",
-    "PersonalCloudDownloadFailSnackbar": "歌单同步到PersonalCloud失败，错误记录在控制台里",
+    "PersonalCloudUploadSuccess": "Playlists uploaded to PersonalCloud!",
+    "PersonalCloudUploadFail": "Cloud playlist does not exist",
+    "PersonalCloudUploadFailSnackbar": "Failed to upload playlists to PersonalCloud; see console for details",
+    "PersonalCloudDownloadSuccess": "Playlists synced from PersonalCloud!",
+    "PersonalCloudDownloadFail": "Cloud playlist does not exist",
+    "PersonalCloudDownloadFailSnackbar": "Failed to sync playlists to PersonalCloud; see console for details",
     "personalCloudIPPlaceholder": "end with forward slash /",
     "PersonalCloudKeySuggestion": "If you're syncing with NoxPlayer the extension, please use your BILIBILI USER NAME as key",
     "personalCloudIPLabel": "Private cloud IP address",
@@ -495,6 +523,15 @@
     "SearchFailMsg": "Failed to load custom skin JSON file",
     "SearchBarLabel": "Custom skin JSON web address"
   },
+  "MFSDK": {
+    "SearchFailMsg": "Failed to load MusicFree plugin",
+    "url": "MusicFree plugin URL"
+  },
+  "OTA": {
+    "running": "Running OTA update...",
+    "success": "OTA update complete",
+    "failed": "OTA update failed"
+  },
   "About": {
     "Disclaimer1": "This project and its contents are not affiliated with, funded, authorized, endorsed by, or in any way associated with Bilibili Inc. or any of its affiliates and subsidiaries. (But we really want to, call us)",
     "Disclaimer2": "Any trademark, service mark, trade name, or other intellectual property rights used in this project are owned by the respective owners.",
@@ -504,7 +541,8 @@
     "PlaylistTab": "Playlists",
     "NowPlayingTab": "Now Playing",
     "GoToNowPlayingTab": "go to now playing",
-    "PlayingShuffle": "No match! Shuffling instead..."
+    "PlayingShuffle": "No match! Shuffling instead...",
+    "ListTemplate": "List Template"
   },
   "PlaylistRegex": {
     "absoluteMatch": "Absolute Match",
@@ -516,7 +554,13 @@
     "regexMatch": "Regex"
   },
   "Accessibility": { "gif": "GIF" },
-  "Menu": { "local": "Local" },
+  "Player": { "liveStream": "Live Stream" },
+  "console": { "log": "console.log" },
+  "Menu": {
+    "local": "Local",
+    "noPermissionTitle": "No permission",
+    "noPermissionMessage": "This won't work without permissions"
+  },
   "Lyric": {
     "loading": "Loading lyric...",
     "failedToFetch": "lrc failed to fetch",
@@ -524,7 +568,8 @@
     "options": "Lyric Options",
     "changeLyric": "Change Source",
     "Search": "Lyric Search",
-    "offset": "Adjust Offset"
+    "offset": "Adjust Offset",
+    "closedCaptions": "Closed captions"
   },
   "PlaylistAnalytics": {
     "title": "Playlist Analytics of {{val}}",

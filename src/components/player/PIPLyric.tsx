@@ -36,6 +36,7 @@ const PIPLyricView = () => {
       noScrollThrottle={true}
       fadeEffect={false}
       scrollToViewPosition={0}
+      PIP
     />
   ) : (
     <></>

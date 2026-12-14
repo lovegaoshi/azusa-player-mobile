@@ -80,7 +80,7 @@ export default function usePlaylistRN(
       snackMsg: {
         processing: t('PlaylistOperations.updating', { playlist }),
         success: t('PlaylistOperations.updated', { playlist }),
-        fail: '[refreshPlaylist] failed',
+        fail: t('PlaylistOperations.refreshFailed'),
       },
       processFunction: () => rssUpdate(undefined, addToEnd),
       callback: () => {
