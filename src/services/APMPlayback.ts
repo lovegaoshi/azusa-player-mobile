@@ -12,7 +12,11 @@ import { logger } from '@utils/Logger';
 import appStore, { setCurrentPlaying, setCrossfaded } from '@stores/appStore';
 import noxPlayingList, { playNextIndex } from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';
-import { getR128Gain, getABRepeatNormalized, getSongBeat } from '@utils/db/sqlAPI';
+import {
+  getR128Gain,
+  getABRepeatNormalized,
+  getSongBeat,
+} from '@utils/db/sqlAPI';
 import { planBeatCrossfade } from '@utils/ffmpeg/beatmatching';
 import { execWhenTrue, r128gain2Volume } from '@utils/Utils';
 import { getNextSong } from '@utils/RNTPUtils';
@@ -113,7 +117,9 @@ export const onAPMProgress = async ({
           setBRepeatDuration(beatPlan.outPoint);
           arepeat = beatPlan.inPoint;
         } else {
-          logger.debug('[crossfade] beatmatch unavailable, using ABRepeat points');
+          logger.debug(
+            '[crossfade] beatmatch unavailable, using ABRepeat points',
+          );
         }
       }
     }
