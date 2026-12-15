@@ -28,6 +28,11 @@ declare global {
       label: string;
       source?: LrcSource;
       lrc?: string;
+      // structured song name/artist reported by the source, when known.
+      // used to fuzzy-match candidates against the playing song; sources
+      // without a song name (e.g. bilibili subtitles) leave these unset.
+      name?: string;
+      artist?: string;
     }
 
     interface UpdateLyricMapping {

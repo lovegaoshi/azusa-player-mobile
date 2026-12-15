@@ -72,6 +72,7 @@ const getLrcOptions = async (
         // HACK: this should be safe as the search param specifies
         // encrypt:1 and qrc:1
         lrc: decodeQrc(data.lyric),
+        name: kw,
       },
     ];
   }
@@ -82,6 +83,7 @@ const getLrcOptions = async (
     songMid: info,
     source: LrcSource.QQQrc,
     label: `[${LrcSource.QQQrc}] ${kw}(${info})`,
+    name: kw,
   }));
 };
 

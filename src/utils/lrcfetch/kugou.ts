@@ -26,6 +26,15 @@ const kugouDecrypt = (content: string) => {
   return strFromU8(decompressSync(decryptedContent));
 };
 
+// kugou filenames are "<artist> - <song name>", optionally with a file
+// extension appended.
+const parseKugouFilename = (filename: string) => {
+  const match = filename
+    .replace(/\.[a-z0-9]+$/i, '')
+    .match(/^(.+?)\s+-\s+(.+)$/);
+  return match ? { artist: match[1], name: match[2] } : { name: filename };
+};
+
 const getLrcOptions = async (
   kw: string,
 ): Promise<NoxLyric.NoxFetchedLyric[]> => {
@@ -33,12 +42,17 @@ const getLrcOptions = async (
   const res = await bfetch(SearchSongAPI.replace('{kw}', kw));
   const bodytxt = await res.text();
   const json = JSON.parse(bodytxt.replaceAll(KugouCommentBlock, ''));
-  return json.data.info.map((info: any) => ({
-    key: info.hash,
-    songMid: info.hash,
-    source: LrcSource.Kugou,
-    label: `[${LrcSource.Kugou}] ${info.filename}`,
-  }));
+  return json.data.info.map((info: any) => {
+    const { name, artist } = parseKugouFilename(info.filename);
+    return {
+      key: info.hash,
+      songMid: info.hash,
+      source: LrcSource.Kugou,
+      label: `[${LrcSource.Kugou}] ${info.filename}`,
+      name,
+      artist,
+    };
+  });
 };
 
 const getLyric = async (songMid: string) => {

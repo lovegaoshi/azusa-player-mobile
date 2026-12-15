@@ -53,6 +53,11 @@ const getLrcOptions = async (
       songMid: info.id,
       source: LrcSource.Netease,
       label: `[${LrcSource.Netease}] ${info.name} - ${info.artists[0]?.name}`,
+      name: info.name,
+      artist: info.artists
+        ?.map((artist: any) => artist.name)
+        .filter(Boolean)
+        .join(' '),
     })) ?? []
   );
 };
