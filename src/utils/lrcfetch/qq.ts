@@ -59,6 +59,11 @@ const getLrcOptions = async (
     songMid: s.mid,
     label: `[${LrcSource.QQ}] ${s.name} / ${s.singer[0].name}`,
     source: LrcSource.QQ,
+    name: s.name,
+    artist: s.singer
+      ?.map((singer: any) => singer.name)
+      .filter(Boolean)
+      .join(' '),
   }));
 };
 

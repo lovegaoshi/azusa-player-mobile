@@ -88,24 +88,23 @@ export default function useLyricRN(currentSong?: NoxMedia.Song, artist = '') {
     );
   };
 
+  // the order here is only a stable tiebreak: useLyric ranks the fetched
+  // options (see utils/lrcfetch/ranking) to pick the default lyric.
   const fetchAndSetLyricOptions = (
     adhocTitle = currentSong?.parsedName ?? currentSong?.name,
   ) =>
     usedLyric.fetchAndSetLyricOptions(
       adhocTitle,
       [
-        LrcSource.YT,
-        LrcSource.Netease,
-        // LrcSource.QQQrc,
-        LrcSource.BiliBili,
         LrcSource.Kugou,
-        LrcSource.QQ,
+        LrcSource.Netease,
         LrcSource.LrcLib,
+        LrcSource.QQ,
+        LrcSource.BiliBili,
+        LrcSource.YT,
+        // LrcSource.QQQrc,
       ],
       artist,
-      options => {
-        options[0].length !== 1 && options.push(options.shift()!);
-      },
     );
 
   const addSubtractOffset = (isAdd: boolean) => {

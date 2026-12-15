@@ -12,7 +12,12 @@ import { logger } from '@utils/Logger';
 import appStore, { setCurrentPlaying, setCrossfaded } from '@stores/appStore';
 import noxPlayingList, { playNextIndex } from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';
-import { getR128Gain, getABRepeatNormalized } from '@utils/db/sqlAPI';
+import {
+  getR128Gain,
+  getABRepeatNormalized,
+  getSongBeat,
+} from '@utils/db/sqlAPI';
+import { planBeatCrossfade } from '@utils/ffmpeg/beatmatching';
 import { execWhenTrue, r128gain2Volume } from '@utils/Utils';
 import { getNextSong } from '@utils/RNTPUtils';
 import { TPSeek } from '@stores/RNObserverStore';
@@ -78,7 +83,8 @@ export const onAPMProgress = async ({
       `[crossfade] preparing crossfade at ${event.position}/${event.duration}`,
     );
     setCrossfadeId(currentSongId);
-    setBRepeatDuration(event.duration * abRepeat[1]);
+    const effEnd1 = event.duration * abRepeat[1];
+    setBRepeatDuration(effEnd1);
     const nextSong = await prepareSkipToNext(false);
 
     let arepeat = 0;
@@ -90,6 +96,32 @@ export const onAPMProgress = async ({
         : absARepeat;
       setSkipARepeat(true);
       logger.debug(`[crossfade] priming the fading player to ${arepeat}...`);
+
+      // snap-only beat crossfade (no tempo adjustment): move track 1's
+      // effective end onto its last beat and track 2's entry onto the beat
+      // that coincides with it. Falls back to the ABRepeat points above.
+      if (playerSetting.beatMatchCrossfade) {
+        const beatPlan = planBeatCrossfade({
+          song1Beats: getSongBeat(currentSongId) ?? [],
+          song2Beats: getSongBeat(nextSong.id) ?? [],
+          crossfadeInterval: playerSetting.crossfade,
+          bRepeat: effEnd1,
+          aRepeat: arepeat,
+          searchInSec: playerSetting.beatMatchCrossfadeIn,
+          searchOutSec: playerSetting.beatMatchCrossfadeOut,
+        });
+        if (beatPlan) {
+          logger.debug(
+            `[crossfade] beatmatched: fade ends ${beatPlan.outPoint}s (was ${effEnd1}s), entering next at ${beatPlan.inPoint}s (was ${arepeat}s) bpm ${60 / beatPlan.period1Sec}/${60 / beatPlan.period2Sec} ratio=${beatPlan.ratio} drift=${beatPlan.driftMs.toFixed(1)}ms`,
+          );
+          setBRepeatDuration(beatPlan.outPoint);
+          arepeat = beatPlan.inPoint;
+        } else {
+          logger.debug(
+            '[crossfade] beatmatch unavailable, using ABRepeat points',
+          );
+        }
+      }
     }
     await TrackPlayer.crossFadePrepare(false, arepeat);
     return;

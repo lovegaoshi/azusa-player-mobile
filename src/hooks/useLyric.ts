@@ -4,6 +4,7 @@ import i18n from 'i18next';
 import { reExtractSongName } from '@stores/regexStore';
 import { LrcSource } from '@enums/LyricFetch';
 import { searchLyricOptions, searchLyric } from '../utils/LyricFetch';
+import { rankLrcOptions } from '@utils/lrcfetch/ranking';
 import { logger } from '@utils/Logger';
 import { getLyric } from '@utils/db/sqlAPI';
 import { setLyricMapping } from '../utils/db/sqlStorage';
@@ -83,7 +84,6 @@ export default function useLyric<T>(
     adhocTitle?: string,
     lrcSources: LrcSource[] = [],
     artist = currentSong?.singerId,
-    optionReorder: (v: NoxLyric.NoxFetchedLyric[][]) => void = () => undefined,
   ) => {
     if (currentSong?.name === undefined) return [];
     try {
@@ -97,8 +97,13 @@ export default function useLyric<T>(
           }),
         ),
       );
-      optionReorder(options);
-      const flattenedOptions = options.flat();
+      // rank so that index 0 (the default loaded lyric) prefers a
+      // name-matched kugou lyric, then netease, lrclib and qq, falling
+      // back to bilibili subtitles if nothing matches well enough.
+      const flattenedOptions = rankLrcOptions(options.flat(), {
+        title: titleToFetch,
+        artist: currentSong?.singer,
+      });
       setLrcOptions(flattenedOptions);
       return flattenedOptions;
     } catch (error) {

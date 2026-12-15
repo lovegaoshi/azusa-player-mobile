@@ -248,7 +248,7 @@ export const WAVE_SPEED_MIN = 0.7;
 
 /** Fastest wave playback rate, reached halfway through each cycle. The
  *  long-term average rate is (MIN+MAX)/2. */
-export const WAVE_SPEED_MAX = 2;
+export const WAVE_SPEED_MAX = 3;
 
 /** Period (seconds) of the speed-modulation cycle: slowest at the start
  *  of each cycle, fastest halfway through, back to slowest at the end. */

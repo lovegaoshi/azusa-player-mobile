@@ -19,6 +19,8 @@ const getLrcOptions = async (
     source: LrcSource.LrcLib,
     label: `[${LrcSource.LrcLib}] ${info.name} - ${info.artistName}`,
     lrc: info.syncedLyrics ?? info.plainLyrics,
+    name: info.name,
+    artist: info.artistName,
   }));
 };
 
