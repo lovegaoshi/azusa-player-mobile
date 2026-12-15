@@ -19,6 +19,54 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ai-sdk/gateway@npm:4.0.167":
+  version: 4.0.167
+  resolution: "@ai-sdk/gateway@npm:4.0.167"
+  dependencies:
+    "@ai-sdk/provider": "npm:4.0.40"
+    "@ai-sdk/provider-utils": "npm:5.0.92"
+    "@vercel/oidc": "npm:3.2.0"
+  peerDependencies:
+    zod: ^3.25.76 || ^4.1.8
+  checksum: 10c0/1435239f8286432ac832038501d97d5430244691fd83ad4ec8adc114d322b4d481aa53d1afb5487b372bba0acdec490b9648b6fd9f0441bbd9967a9a6c95d233
+  languageName: node
+  linkType: hard
+
+"@ai-sdk/google@npm:^4.0.139":
+  version: 4.0.139
+  resolution: "@ai-sdk/google@npm:4.0.139"
+  dependencies:
+    "@ai-sdk/provider": "npm:4.0.40"
+    "@ai-sdk/provider-utils": "npm:5.0.92"
+  peerDependencies:
+    zod: ^3.25.76 || ^4.1.8
+  checksum: 10c0/dc3523fa192ad4902d2f572a6c94b0f668305b1dc8f7abd9e4adbfbc3afec7b9cb716f16699474f6a1009d2d12ba28477ed842077de362430ee9827a40bb2a16
+  languageName: node
+  linkType: hard
+
+"@ai-sdk/provider-utils@npm:5.0.92":
+  version: 5.0.92
+  resolution: "@ai-sdk/provider-utils@npm:5.0.92"
+  dependencies:
+    "@ai-sdk/provider": "npm:4.0.40"
+    "@standard-schema/spec": "npm:^1.1.0"
+    "@workflow/serde": "npm:4.1.0"
+    eventsource-parser: "npm:^3.1.1"
+  peerDependencies:
+    zod: ^3.25.76 || ^4.1.8
+  checksum: 10c0/fd11e421fb52e62db3ef07b27a78b296bd2741a61262376cf5a056b680dca7343725e2a00240d09f44340002de7bef472c13ff5053953ad4245bd3dbecfcd658
+  languageName: node
+  linkType: hard
+
+"@ai-sdk/provider@npm:4.0.40":
+  version: 4.0.40
+  resolution: "@ai-sdk/provider@npm:4.0.40"
+  dependencies:
+    json-schema: "npm:^0.4.0"
+  checksum: 10c0/53aabead73f6eb03752550c46084d8097cdc1a43022bb3d6836713a01d3afaadcab80287e236ea31ae208c2b6c7b1e2212784a5f112faf1d9f6d1cb493c6d9c5
+  languageName: node
+  linkType: hard
+
 "@ampproject/remapping@npm:^2.2.0":
   version: 2.3.0
   resolution: "@ampproject/remapping@npm:2.3.0"
@@ -7404,6 +7452,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@standard-schema/spec@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "@standard-schema/spec@npm:1.1.0"
+  checksum: 10c0/d90f55acde4b2deb983529c87e8025fa693de1a5e8b49ecc6eb84d1fd96328add0e03d7d551442156c7432fd78165b2c26ff561b970a9a881f046abb78d6a526
+  languageName: node
+  linkType: hard
+
 "@strawberrytech/react-native-nitro-zlib@npm:^0.3.1":
   version: 0.3.1
   resolution: "@strawberrytech/react-native-nitro-zlib@npm:0.3.1"
@@ -9252,6 +9307,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@vercel/oidc@npm:3.2.0":
+  version: 3.2.0
+  resolution: "@vercel/oidc@npm:3.2.0"
+  checksum: 10c0/98318d3236f58c296616c8c2e1655b268c7bf58525bcd985adac7af6d900e05fc610f6f03ce2ff4bdcd3df7885a40c0ca44fdc761f122dcfe15a78c2756b0243
+  languageName: node
+  linkType: hard
+
 "@vibrant/color@npm:^4.0.0":
   version: 4.0.0
   resolution: "@vibrant/color@npm:4.0.0"
@@ -9385,6 +9447,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@workflow/serde@npm:4.1.0":
+  version: 4.1.0
+  resolution: "@workflow/serde@npm:4.1.0"
+  checksum: 10c0/8ec68cd9448b486bc8244d1f2b33d64d4af4b0fc18d33417699ce29345b21e4359d880c5ea5d66872def4576c0cddcfa2a63282d1f4d661c455663c075595e81
+  languageName: node
+  linkType: hard
+
 "@xmldom/xmldom@npm:^0.8.8":
   version: 0.8.10
   resolution: "@xmldom/xmldom@npm:0.8.10"
@@ -9512,6 +9581,19 @@ __metadata:
     clean-stack: "npm:^2.0.0"
     indent-string: "npm:^4.0.0"
   checksum: 10c0/a42f67faa79e3e6687a4923050e7c9807db3848a037076f791d10e092677d65c1d2d863b7848560699f40fc0502c19f40963fb1cd1fb3d338a7423df8e45e039
+  languageName: node
+  linkType: hard
+
+"ai@npm:^7.1.5":
+  version: 7.1.5
+  resolution: "ai@npm:7.1.5"
+  dependencies:
+    "@ai-sdk/gateway": "npm:4.0.167"
+    "@ai-sdk/provider": "npm:4.0.40"
+    "@ai-sdk/provider-utils": "npm:5.0.92"
+  peerDependencies:
+    zod: ^3.25.76 || ^4.1.8
+  checksum: 10c0/cbbe41d165cb17deea6bc49fc3ac0c350772094dc3133904dd736fb954fd29f3a0db73d9ba28554c1cfefde977d7faef923918485151f7c196e9244b5a187806
   languageName: node
   linkType: hard
 
@@ -10029,6 +10111,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "azusa-player-mobile@workspace:."
   dependencies:
+    "@ai-sdk/google": "npm:^4.0.139"
     "@babel/core": "npm:^7.29.19"
     "@babel/plugin-syntax-import-attributes": "npm:^7.29.17"
     "@babel/plugin-transform-export-namespace-from": "npm:^7.29.17"
@@ -10089,6 +10172,7 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^8.75.0"
     "@typescript-eslint/parser": "npm:^8.75.0"
     "@welldone-software/why-did-you-render": "npm:^10.0.1"
+    ai: "npm:^7.1.5"
     argparse: "npm:^3.0.4"
     axios: "npm:^1.22.0"
     babel-cli: "npm:^6.26.0"
@@ -14632,6 +14716,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"eventsource-parser@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "eventsource-parser@npm:3.1.1"
+  checksum: 10c0/dd3236c61140587253dcaaf947de528ac0e7371caffdc53c77afaeee36a17661f00e251a6ea16af56c99be5ac138303e67b5d750630e7c41b02e3564e8ad8c44
+  languageName: node
+  linkType: hard
+
 "execa@npm:^1.0.0":
   version: 1.0.0
   resolution: "execa@npm:1.0.0"
@@ -18367,6 +18458,13 @@ __metadata:
   version: 0.4.1
   resolution: "json-schema-traverse@npm:0.4.1"
   checksum: 10c0/108fa90d4cc6f08243aedc6da16c408daf81793bf903e9fd5ab21983cda433d5d2da49e40711da016289465ec2e62e0324dcdfbc06275a607fe3233fde4942ce
+  languageName: node
+  linkType: hard
+
+"json-schema@npm:^0.4.0":
+  version: 0.4.0
+  resolution: "json-schema@npm:0.4.0"
+  checksum: 10c0/d4a637ec1d83544857c1c163232f3da46912e971d5bf054ba44fdb88f07d8d359a462b4aec46f2745efbc57053365608d88bc1d7b1729f7b4fc3369765639ed3
   languageName: node
   linkType: hard
 

@@ -11,6 +11,10 @@ const esModules = [
   'jintr',
   'uuid',
   'he',
+  '@ai-sdk',
+  'zod',
+  '@workflow',
+  'ai',
 ].join('|');
 
 const config = {
