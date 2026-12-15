@@ -63,7 +63,7 @@ const estimatePeriod = (beats: number[]) => {
   if (beats.length < MIN_BEATS) return undefined;
   const diffs = beats.slice(1).map((beat, i) => beat - beats[i]);
   const period = median(diffs);
-  if (!(period > 0)) return undefined;
+  if (period <= 0) return undefined;
   const mad = median(diffs.map(d => Math.abs(d - period)));
   if (mad / period > MAX_PERIOD_MAD_RATIO) return undefined;
   return period;
@@ -92,18 +92,20 @@ export const planBeatCrossfade = ({
   if (
     period1 === undefined ||
     period2 === undefined ||
-    !(fadeSec > 0) ||
-    !(effEnd1 > fadeSec)
+    fadeSec <= 0 ||
+    effEnd1 <= fadeSec
   ) {
     return null;
   }
 
   const bpm1 = 60 / period1;
   const bpm2 = 60 / period2;
-  const ratio = [0.5, 1, 2].reduce((best, r) =>
-    Math.abs((bpm2 * r) / bpm1 - 1) < Math.abs((bpm2 * best) / bpm1 - 1)
-      ? r
-      : best,
+  const ratio = [0.5, 1, 2].reduce(
+    (best, r) =>
+      Math.abs((bpm2 * r) / bpm1 - 1) < Math.abs((bpm2 * best) / bpm1 - 1)
+        ? r
+        : best,
+    0.5,
   );
   const tempoDiffPct = Math.abs((bpm2 * ratio) / bpm1 - 1) * 100;
   if (tempoDiffPct > MAX_TEMPO_DIFF_PCT) return null;

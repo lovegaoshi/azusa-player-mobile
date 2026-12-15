@@ -29,9 +29,9 @@ const kugouDecrypt = (content: string) => {
 // kugou filenames are "<artist> - <song name>", optionally with a file
 // extension appended.
 const parseKugouFilename = (filename: string) => {
-  const match = filename
-    .replace(/\.[a-z0-9]+$/i, '')
-    .match(/^(.+?)\s+-\s+(.+)$/);
+  const match = /^(.+?)\s+-\s+(.+)$/.exec(
+    filename.replace(/\.[a-z0-9]+$/i, ''),
+  );
   return match ? { artist: match[1], name: match[2] } : { name: filename };
 };
 

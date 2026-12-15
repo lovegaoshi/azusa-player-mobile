@@ -96,7 +96,7 @@ const tokenFeatures = (normalized: string) =>
   new Set(normalized.split(' ').filter(Boolean));
 
 const bigramFeatures = (normalized: string) => {
-  const compact = normalized.replace(/ /g, '');
+  const compact = normalized.replaceAll(' ', '');
   const features = new Set<string>();
   for (let i = 0; i + 1 < compact.length; i++) {
     features.add(compact.slice(i, i + 2));
@@ -114,8 +114,8 @@ export const lrcTextSimilarity = (aRaw: string, bRaw: string): number => {
   const b = normalizeLrcText(bRaw);
   if (!a || !b) return a === b ? 1 : 0;
   if (a === b) return 1;
-  const aCompact = a.replace(/ /g, '');
-  const bCompact = b.replace(/ /g, '');
+  const aCompact = a.replaceAll(' ', '');
+  const bCompact = b.replaceAll(' ', '');
   const containment =
     aCompact.includes(bCompact) || bCompact.includes(aCompact)
       ? Math.min(aCompact.length, bCompact.length) /
