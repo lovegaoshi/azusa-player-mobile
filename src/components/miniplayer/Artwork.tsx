@@ -1,4 +1,4 @@
-import { TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { Dimensions } from 'react-native';
 import Animated, {
   interpolate,
   SharedValue,
@@ -8,6 +8,8 @@ import Animated, {
 import { useEffect, useState } from 'react';
 import { Image, useImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTrackStore } from '@hooks/useActiveTrack';
 import { MinPlayerHeight } from './Constants';
@@ -18,6 +20,7 @@ import HorizontalCarousel from '@components/commonui/HorizontalCarousel';
 import { performSkipToNext, performSkipToPrevious } from '@hooks/useTPControls';
 import { playNextSong } from '@stores/playingList';
 import { styles } from '../style';
+import ArtworkSeekZones from './ArtworkSeekZones';
 
 const AnimatedExpoImage = Animated.createAnimatedComponent(Image);
 
@@ -131,6 +134,17 @@ export default function MiniplayerArtwork({
     }
   };
 
+  // RNGH tap instead of TouchableWithoutFeedback: the RN touchable becomes
+  // the responder for the whole artwork and swallows touches before the
+  // long-press seek zones (ArtworkSeekZones) can recognize. Keeping the
+  // press as a gesture too means a quick tap fires onImagePress while a
+  // hold lets the zones' long press win the race.
+  const artworkTapGesture = useTapGesture({
+    onActivate: () => {
+      scheduleOnRN(onImagePress);
+    },
+  });
+
   const refreshImageCarousel = () =>
     setTrackCarousel([
       { uri: playNextSong(-1, false)?.cover },
@@ -147,7 +161,7 @@ export default function MiniplayerArtwork({
   }, [img, playerSetting.artworkCarousel]);
 
   return (
-    <TouchableWithoutFeedback onPress={onImagePress}>
+    <GestureDetector gesture={artworkTapGesture}>
       <Animated.View
         style={[
           {
@@ -181,7 +195,12 @@ export default function MiniplayerArtwork({
             />
           )
         )}
+        <ArtworkSeekZones
+          width={width}
+          artworkScale={artworkScale}
+          enabled={!playerSetting.artworkCarousel}
+        />
       </Animated.View>
-    </TouchableWithoutFeedback>
+    </GestureDetector>
   );
 }
