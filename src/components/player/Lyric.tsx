@@ -154,6 +154,8 @@ export const LyricView = ({
                 ? KaraokeMode.OnlyRealKaraoke
                 : undefined
             }
+            fontSize={18}
+            activeFontSize={20}
             {...spotifyLyricStyle}
           />
         </FadingMaskedView>
