@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useRef, useEffect } from 'react';
 import { Pressable, Animated, Easing } from 'react-native';
 import LottieView, { AnimationObject } from 'lottie-react-native';
@@ -10,13 +9,13 @@ const clickedStatesMap = Array.from(new Array(10).keys()).map(curr =>
   Array.from(new Array(curr + 1).keys()).map(val => val / curr + 1),
 );
 
-interface Props {
+interface Props<T> {
   src: AnimationObject;
-  onPress: () => void;
+  onPress: (clickState?: T) => void;
   strokes?: string[];
   size: number;
-  clickState: any;
-  clickStates: any[];
+  clickState: T;
+  clickStates: T[];
   clickedLottieProgress?: number[];
   duration?: number;
   accessibilityLabel?: string;
@@ -24,7 +23,7 @@ interface Props {
 
 const AnimatedLottieView = Animated.createAnimatedComponent(LottieView);
 
-const LottieButtonAnimated = ({
+const LottieButtonAnimated = <T,>({
   src,
   onPress,
   strokes = [],
@@ -34,7 +33,7 @@ const LottieButtonAnimated = ({
   clickedLottieProgress = clickedStatesMap[clickStates.length],
   duration = 340,
   accessibilityLabel,
-}: Props) => {
+}: Props<T>) => {
   const playerStyle = useNoxSetting(state => state.playerStyle);
   const managedState = useRef(clickState);
   const managedProgress = useRef(Math.max(0, clickStates.indexOf(clickState)));
@@ -43,7 +42,6 @@ const LottieButtonAnimated = ({
   );
 
   const onPressBtn = () => {
-    onPress();
     const nextProgress = managedProgress.current + 1;
     Animated.timing(animationProgress.current, {
       toValue: clickedLottieProgress[nextProgress],
@@ -51,13 +49,14 @@ const LottieButtonAnimated = ({
       easing: Easing.linear,
       useNativeDriver: false,
     }).start(() => {
-      if (nextProgress >= clickedLottieProgress.length) {
+      if (nextProgress >= clickedLottieProgress.length - 1) {
         animationProgress.current.setValue(0);
       }
     });
     managedProgress.current =
-      nextProgress >= clickedLottieProgress.length ? 0 : nextProgress;
+      nextProgress >= clickedLottieProgress.length - 1 ? 0 : nextProgress;
     managedState.current = clickStates[managedProgress.current];
+    onPress(managedState.current);
   };
 
   useEffect(() => {
