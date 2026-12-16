@@ -64,6 +64,7 @@ export default {
     {
       type: 'bvid',
       identifier: 'BV1mhmQzfEHR',
+      toA: 2,
     },
     'https://i0.hdslb.com/bfs/new_dyn/23fe16c2b01794637b26592087ea1e491363140950.jpg',
     'https://i0.hdslb.com/bfs/new_dyn/4e22fd68d54a16daf89bbde0fe34954d1282193558.png',
