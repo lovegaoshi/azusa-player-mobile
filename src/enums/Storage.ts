@@ -27,6 +27,7 @@ export enum StorageKeys {
 
   YTMTOKEN = 'YTMToken',
   YTMCOOKIES = 'YTMCookies',
+  GEMINI_API_KEY = 'GeminiApiKey',
   EXPO_SQL_MIGRATION = 'ExpoSqlMigration',
   SQL_PLACEHOLDER = 'SQLPlaceholder',
   LAST_PLAYBACK_STATUS = 'LastPlaybackStatus',

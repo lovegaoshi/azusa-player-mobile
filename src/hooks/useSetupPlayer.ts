@@ -17,6 +17,7 @@ import migrations from '../../drizzle/migrations';
 import APMMigration from '../utils/db/migration';
 import sqldb from '../utils/db/sql';
 import logger from '@utils/Logger';
+import { initGemini } from '@utils/ai/gemini';
 import { TPPlay } from '@stores/RNObserverStore';
 import NativeNoxModule from '@specs/NativeNoxModule';
 import { setupCarplayTemplate } from './usePlaybackCarplay';
@@ -47,6 +48,12 @@ const initializePlayer = async (safeMode = false) => {
     cropArtwork: storedPlayerSetting.cropArtwork,
   };
   await SetupService(serviceOptions);
+  if (storedPlayerSetting.enableAI && !storedPlayerSetting.useOnDeviceAI) {
+    // loads the Gemini API key from SecureStore; never blocks startup on failure
+    await initGemini(undefined, storedPlayerSetting.geminiModel).catch(e =>
+      logger.error(`[Gemini] failed to initialize: ${e}`),
+    );
+  }
   buildBrowseTree(playlists);
   storedPlayerSetting.inityt && ytClient().then(yt => yt.account.getInfo());
   initializePlaybackMode(currentPlayingList.repeatMode ?? playbackMode);

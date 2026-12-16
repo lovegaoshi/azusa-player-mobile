@@ -81,6 +81,11 @@ const _DefaultSetting: NoxStorage.PlayerSettingDict = {
   sponsorBlockCat: [],
   sponsorBlockEnabled: false,
 
+  enableAI: false,
+  useOnDeviceAI: false,
+  // keep in sync with DEFAULT_GEMINI_MODEL in @utils/ai/gemini
+  geminiModel: 'gemini-3.5-flash-lite',
+
   eqPreset: 0,
   loudnessEnhance: 0,
 

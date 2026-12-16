@@ -29,6 +29,20 @@
     "Folk": "民谣",
     "Hip Hop": "说唱"
   },
+  "AISettings": {
+    "enableAIName": "启用 AI",
+    "enableAIDesc": "使用 AI 进行歌名解析等功能",
+    "useOnDeviceAIName": "使用设备端 AI",
+    "useOnDeviceAIDesc": "在本设备上运行 AI 而非云端（尚未实现）",
+    "geminiApiKeyLabel": "Gemini API 密钥",
+    "geminiApiKeyPlaceholder": "安全地存储在本设备上",
+    "geminiModelLabel": "Gemini 模型",
+    "geminiModelPlaceholder": "gemini-3.5-flash-lite",
+    "testAIButton": "测试 AI",
+    "testAIProcessing": "正在测试 AI...",
+    "testAISuccess": "AI 可用",
+    "testAIFailed": "AI 测试失败"
+  },
   "SponsorBlock": {
     "SponsorBlockOptionsName": "跳过恰饭",
     "SponsorBlockOptionsDesc": "启用SponsorBlock",
@@ -365,7 +379,8 @@
     "LoginDesc": "二维码或填入cookie登录b站",
     "DebugPanelName": "调试面板",
     "DebugPanelDesc": "显示调试面板",
-    "FeatureNotImplemented": "功能孩妹实现"
+    "FeatureNotImplemented": "功能孩妹实现",
+    "AISettingName": "AI"
   },
   "AList": {
     "Name": "Alist",

@@ -76,6 +76,9 @@ declare global {
 
       sponsorBlockCat: Category[];
       sponsorBlockEnabled: boolean;
+      enableAI: boolean;
+      useOnDeviceAI: boolean;
+      geminiModel: string;
       alwaysShowBottomTab: boolean;
       nativeBottomTab: boolean;
       noxSkipSilence: boolean;

@@ -29,6 +29,20 @@
     "Folk": "Folk",
     "Hip Hop": "Hip Hop"
   },
+  "AISettings": {
+    "enableAIName": "Enable AI",
+    "enableAIDesc": "Use AI for features like song name parsing",
+    "useOnDeviceAIName": "Use On-Device AI",
+    "useOnDeviceAIDesc": "Run AI on this device instead of the cloud (not implemented yet)",
+    "geminiApiKeyLabel": "Gemini API Key",
+    "geminiApiKeyPlaceholder": "Stored securely on this device",
+    "geminiModelLabel": "Gemini Model",
+    "geminiModelPlaceholder": "gemini-3.5-flash-lite",
+    "testAIButton": "Test AI",
+    "testAIProcessing": "Testing AI...",
+    "testAISuccess": "AI is available",
+    "testAIFailed": "AI test failed"
+  },
   "SponsorBlock": {
     "SponsorBlockOptionsName": "SponsorBlock",
     "SponsorBlockOptionsDesc": "Enable SponsorBlock",
@@ -365,7 +379,8 @@
     "LoginDesc": "login to bilibili",
     "DebugPanelName": "Debug Panel",
     "DebugPanelDesc": "Show debug panel",
-    "FeatureNotImplemented": "Feature not implemented"
+    "FeatureNotImplemented": "Feature not implemented",
+    "AISettingName": "AI"
   },
   "AList": {
     "Name": "Alist",

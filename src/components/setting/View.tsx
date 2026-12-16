@@ -23,6 +23,7 @@ import PremiumSettings from '../billing/View';
 import SponsorBlockSettings from './sponsorblock/View';
 import PlaybackSettings from './playback/View';
 import LyricsSetting from './lyrics/View';
+import AISettings from './ai/View';
 import { isAndroid, isIOS } from '@utils/RNUtils';
 import FlexView from '@components/commonui/FlexViewNewArch';
 import DefaultScreenOption from '@enums/ScreenOption';
@@ -43,6 +44,7 @@ enum NoxView {
   DOWNLOAD = 'file-download',
   PREMIUM = 'cash',
   SPONSORBLOCK = 'google-ads',
+  AI = 'robot',
 
   DUMMY = 'Features not implemented',
   GENERAL = 'General',
@@ -81,6 +83,12 @@ const HomeSettings = ({ navigation }: Props) => {
           icon={NoxView.LYRICS}
           settingName="LyricsSetting"
           onPress={() => navigation.navigate(NoxView.LYRICS)}
+          settingCategory="Settings"
+        />
+        <SettingListItem
+          icon={NoxView.AI}
+          settingName="AISetting"
+          onPress={() => navigation.navigate(NoxView.AI)}
           settingCategory="Settings"
         />
         <SettingListItem
@@ -281,6 +289,14 @@ const Settings = ({ headerBackVisible = true }: Props) => {
               }}
             />
           )}
+          <Stack.Screen
+            name={NoxView.AI}
+            component={AISettings}
+            options={{
+              title: t('Settings.AISettingName'),
+              ...DefaultScreenOption,
+            }}
+          />
           <Stack.Screen
             name={NoxView.BACKUP}
             component={SyncSettings}
