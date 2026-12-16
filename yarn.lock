@@ -10185,7 +10185,7 @@ __metadata:
     react-native-svg: "npm:15.16.2"
     react-native-svga-player: "https://github.com/lovegaoshi/react-native-svga-player.git#commit=f0e54efcebc2195ffaa04ee41ff1441a6967d15c"
     react-native-text-ticker: "https://github.com/lovegaoshi/react-native-text-ticker.git#commit=c80fd5d660b57229dd730fe44919fb86364f1969"
-    react-native-track-player: "https://github.com/lovegaoshi/react-native-track-player.git#commit=7d3bb502308ac8014ba1bb6bdadd31ca01e7ae74"
+    react-native-track-player: "https://github.com/lovegaoshi/react-native-track-player.git#commit=7b5d0c13df9ff042043265ab866a806cdff10af0"
     react-native-url-polyfill: "npm:^4.0.0"
     react-native-webview: "npm:14.0.1"
     react-native-worklets: "npm:0.14.1"
@@ -21863,9 +21863,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-track-player@https://github.com/lovegaoshi/react-native-track-player.git#commit=7d3bb502308ac8014ba1bb6bdadd31ca01e7ae74":
+"react-native-track-player@https://github.com/lovegaoshi/react-native-track-player.git#commit=7b5d0c13df9ff042043265ab866a806cdff10af0":
   version: 4.1.1
-  resolution: "react-native-track-player@https://github.com/lovegaoshi/react-native-track-player.git#commit=7d3bb502308ac8014ba1bb6bdadd31ca01e7ae74"
+  resolution: "react-native-track-player@https://github.com/lovegaoshi/react-native-track-player.git#commit=7b5d0c13df9ff042043265ab866a806cdff10af0"
   peerDependencies:
     react: "*"
     react-native: "*"
@@ -21876,7 +21876,7 @@ __metadata:
       optional: true
     shaka-player:
       optional: true
-  checksum: 10c0/48a8974a95f09fa73f700d61247b3ad3bf34cd5d5149d6dd0898435078eb831692253f9407285b93ab55b36ae860c9458c69b854f479df625aa886166c5f967f
+  checksum: 10c0/89f874a89b98bd7c3ef554b045a90462faa6b59cc82c866836c7beec75fcea6b7add3f2ee38d4e5655937471447c73889a72e835c1bcf06f2d84bcd459e209f7
   languageName: node
   linkType: hard
 

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Pressable, Animated, Easing } from 'react-native';
+import { Pressable, Animated, Easing, ViewStyle } from 'react-native';
 import LottieView, { AnimationObject } from 'lottie-react-native';
 
 import { useNoxSetting } from '@stores/useApp';
@@ -19,6 +19,7 @@ interface Props<T> {
   clickedLottieProgress?: number[];
   duration?: number;
   accessibilityLabel?: string;
+  style?: ViewStyle;
 }
 
 const AnimatedLottieView = Animated.createAnimatedComponent(LottieView);
@@ -33,6 +34,7 @@ const LottieButtonAnimated = <T,>({
   clickedLottieProgress = clickedStatesMap[clickStates.length],
   duration = 340,
   accessibilityLabel,
+  style,
 }: Props<T>) => {
   const playerStyle = useNoxSetting(state => state.playerStyle);
   const managedState = useRef(clickState);
@@ -61,6 +63,7 @@ const LottieButtonAnimated = <T,>({
 
   useEffect(() => {
     if (clickState === managedState.current) return;
+    managedProgress.current = Math.max(0, clickStates.indexOf(clickState));
     animationProgress.current.setValue(
       clickedLottieProgress[managedProgress.current],
     );
@@ -74,6 +77,7 @@ const LottieButtonAnimated = <T,>({
         width: size + 16,
         height: size + 16,
         borderRadius: size / 2 + 8,
+        ...style,
       }}
     >
       <Pressable onPress={onPressBtn} accessibilityLabel={accessibilityLabel}>
