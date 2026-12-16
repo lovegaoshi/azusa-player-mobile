@@ -196,5 +196,5 @@ export const setNoxBeats = async (path: string, song: NoxMedia.Song) => {
       ? `[beatDetection] beat calculation saved for ${song.id}`
       : `[beatDetection] no beats found for ${song.id}`,
   );
-  setSongBeat(song.id, beats, energies);
+  await setSongBeat(song.id, beats, energies);
 };

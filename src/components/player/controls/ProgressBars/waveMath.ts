@@ -314,7 +314,7 @@ export function normalizedEnergyAtPosition(
   const sorted = [...smoothed].sort((a, b) => a - b);
   const lo = percentileOfSorted(sorted, 10);
   const hi = percentileOfSorted(sorted, 90);
-  if (!(hi > lo)) return 0.5;
+  if (hi <= lo) return 0.5;
   // Bucket i covers [i, i+1)s, centre i+0.5: sample it at pos-0.5.
   const x = Math.min(smoothed.length - 1, Math.max(0, positionSec - 0.5));
   const i = Math.floor(x);
