@@ -8,8 +8,8 @@ const fisherYatesShuffle = <T>(list: T[]): T[] => {
   return list;
 };
 
-export const shuffle = <T>(list: T[]) =>
-  Array.from(list).sort(() => Math.random() - 0.5);
+export const shuffle = fisherYatesShuffle;
+// <T>(list: T[]) =>  Array.from(list).sort(() => Math.random() - 0.5);
 
 interface ShuffleGroup<T> {
   key: string;
