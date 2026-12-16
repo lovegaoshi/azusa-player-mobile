@@ -23,9 +23,6 @@ import {
   WAVE_HEAD_INSET,
   WAVE_LAYERS,
   WAVE_SEEK_TOLERANCE_SEC,
-  WAVE_SPEED_MAX,
-  WAVE_SPEED_MIN,
-  WAVE_SPEED_PERIOD,
   WaveLayerSpec,
   extrapolatePosition,
   hasSeekCaughtUp,
@@ -34,6 +31,7 @@ import {
   progressToTrackX,
   scrubGrow,
   waveCrest,
+  waveSpeedAtEnergyPosition,
   waveStepX,
 } from './waveMath';
 
@@ -109,6 +107,15 @@ export interface WavyAnimationProps {
   /** Counter incremented by the gesture on seek release to restart the
    *  speed-modulation cycle from its slowest rate (phase-continuous). */
   speedResetSV?: SharedValue<number>;
+  /** Per-second RMS energy (linear amplitude, index = second) of the
+   *  current song, from the native beat-detection pass. When usable,
+   *  the speed follows the per-song-normalized local energy around
+   *  the current position (loud part -> fast wave, spanning the full
+   *  [WAVE_SPEED_MIN, WAVE_SPEED_MAX] range; see
+   *  waveSpeedAtEnergyPosition), re-derived on every reported
+   *  position; when missing/empty, the speed keeps oscillating
+   *  between WAVE_SPEED_MIN and WAVE_SPEED_MAX. */
+  energies?: number[];
   /** When given, a thumb is drawn at the playhead in this colour. */
   thumbColor?: string;
   /** When given, the full-width unplayed track is drawn in this colour. */
@@ -268,6 +275,7 @@ export default function WaveAnimation({
   scrubProgressSV,
   seekHoldSV,
   speedResetSV,
+  energies,
   thumbColor,
   trackColor,
   bufferedColor,
@@ -299,6 +307,14 @@ export default function WaveAnimation({
   // the rate returns to slowest with no phase jump.
   const speedAnchorSV = useSharedValue(0);
   const speedPhaseSV = useSharedValue(0);
+  /** Wave speed at the current position: local-energy-derived when an
+   *  energy series is stored, else -1 = oscillating speed. Re-derived
+   *  on every anchor update (see below); switching folds the elapsed
+   *  time at the old speed into speedPhaseSV first, so the wave phase
+   *  never jumps when the speed changes. */
+  const beatSpeedSV = useSharedValue(
+    waveSpeedAtEnergyPosition(energies, position ?? 0) ?? -1,
+  );
   // External scrub/seek state (from a gesture) wins over the internal copy.
   const effScrubbingSV = scrubbingSV ?? internalScrubbingSV;
   const effScrubProgressSV = scrubProgressSV ?? internalScrubProgressSV;
@@ -313,18 +329,18 @@ export default function WaveAnimation({
     'worklet';
     const now = clock.value;
     const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
-    speedPhaseSV.value += modulatedTime(u);
+    speedPhaseSV.value += modulatedTime(
+      u,
+      beatSpeedSV.value >= 0 ? beatSpeedSV.value : undefined,
+    );
     speedAnchorSV.value = now;
   };
   const resetSpeedPhaseJS = (now: number) => {
     const u = Math.max(0, (now - speedAnchorSV.value) / 1000);
-    const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
-    const amp = (WAVE_SPEED_MAX - WAVE_SPEED_MIN) / 2;
-    const tau =
-      mean * u -
-      ((amp * WAVE_SPEED_PERIOD) / (Math.PI * 2)) *
-        Math.sin((Math.PI * 2 * u) / WAVE_SPEED_PERIOD);
-    speedPhaseSV.value += tau;
+    speedPhaseSV.value += modulatedTime(
+      u,
+      beatSpeedSV.value >= 0 ? beatSpeedSV.value : undefined,
+    );
     speedAnchorSV.value = now;
   };
 
@@ -351,6 +367,17 @@ export default function WaveAnimation({
         if (Math.abs(position - extrapolated) > WAVE_SEEK_TOLERANCE_SEC) {
           resetSpeedPhaseJS(now);
         }
+      }
+      // Beat-synced speed follows the local energy at the new
+      // position, re-derived every tick so it ramps between quiet
+      // and loud parts of the song; a track change to a song with
+      // different/no energy lands here too, on the next tick at the
+      // latest. Fold at the old speed first - if a seek/track reset
+      // above just re-anchored, this fold is ~0.
+      const localSpeed = waveSpeedAtEnergyPosition(energies, position) ?? -1;
+      if (localSpeed !== beatSpeedSV.value) {
+        resetSpeedPhaseJS(now);
+        beatSpeedSV.value = localSpeed;
       }
       anchorPosSV.value = position;
       durationSV.value = duration;
@@ -416,7 +443,9 @@ export default function WaveAnimation({
     },
   );
 
-  // Speed cycle restarts at its slowest on every play/resume...
+  // Speed cycle restarts at its slowest on every play/resume (a no-op
+  // phase-wise under the beat-synced speed, which the anchor effect
+  // re-derives for the resume position)...
   useAnimatedReaction(
     () => playingSV.value,
     (cur, prev) => {
@@ -496,8 +525,18 @@ export default function WaveAnimation({
       // radius animation (thumbRSV is driven by the scrub reaction).
       grow: scrubGrow(thumbRSV.value, THUMB_R, THUMB_R_SCRUB),
       // Phase-continuous modulated wave time (see modulatedTime): starts
-      // at the slowest rate after each reset, cycles faster/slower.
-      tSec: amount > 0.001 ? speedPhaseSV.value + modulatedTime(speedU) : 0,
+      // at the slowest rate after each reset, cycles faster/slower - or,
+      // with energy, runs at the local-energy-derived rate for the
+      // current position (beatSpeedSV >= 0, refreshed on every
+      // anchor update).
+      tSec:
+        amount > 0.001
+          ? speedPhaseSV.value +
+            modulatedTime(
+              speedU,
+              beatSpeedSV.value >= 0 ? beatSpeedSV.value : undefined,
+            )
+          : 0,
       amount,
     };
   });

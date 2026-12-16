@@ -215,12 +215,23 @@ export const setLyricMapping = async (v: Partial<NoxMedia.LyricDetail>) => {
     });
 };
 
-export const setSongBeat = async (songcid: string, beatArray: number[]) => {
+export const setSongBeat = async (
+  songcid: string,
+  beatArray: number[],
+  energyArray?: number[],
+) => {
   const beat = JSON.stringify(beatArray);
-  await db.insert(songBeatTable).values({ songcid, beat }).onConflictDoUpdate({
-    target: songBeatTable.songcid,
-    set: { beat },
-  });
+  // Omit energy when not provided so a beats-only write (legacy
+  // callers) never clobbers a previously stored energy series.
+  const energy =
+    energyArray === undefined ? undefined : JSON.stringify(energyArray);
+  await db
+    .insert(songBeatTable)
+    .values({ songcid, beat, energy: energy ?? null })
+    .onConflictDoUpdate({
+      target: songBeatTable.songcid,
+      set: { beat, ...(energy !== undefined ? { energy } : {}) },
+    });
 };
 
 export const setSongDownloadPath = async (

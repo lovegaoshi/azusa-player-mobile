@@ -78,6 +78,13 @@
       "when": 1789445750601,
       "tag": "0010_outgoing_professor_monster",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797399418263,
+      "tag": "0011_song_energy",
+      "breakpoints": true
     }
   ]
 }

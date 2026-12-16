@@ -254,6 +254,98 @@ export const WAVE_SPEED_MAX = 3;
  *  of each cycle, fastest halfway through, back to slowest at the end. */
 export const WAVE_SPEED_PERIOD = 14;
 
+/** Long-term average rate of the oscillating speed ((MIN+MAX)/2). */
+export const WAVE_SPEED_MEAN = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+
+/** Half-width (in 1s buckets) of the moving average applied to the
+ *  per-second energy before normalizing, so section-to-section speed
+ *  changes ramp over a few seconds instead of stepping per second. */
+export const WAVE_ENERGY_SMOOTH_HALF_WINDOW_SEC = 2;
+
+/** RMS floor for the dB conversion (-80 dB): digital silence in a bucket
+ *  would otherwise be -inf and poison the percentile range. */
+const WAVE_ENERGY_RMS_FLOOR = 1e-4;
+
+function percentileOfSorted(sorted: number[], p: number): number {
+  'worklet';
+  const rank = (p / 100) * (sorted.length - 1);
+  const lo = Math.floor(rank);
+  const hi = Math.min(sorted.length - 1, lo + 1);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (rank - lo);
+}
+
+/**
+ * Per-song-normalised energy (0..1) at a playback position, from
+ * per-second linear RMS values (index = second, as stored by the
+ * native beat pass). Each second is converted to dB (20·log10 RMS,
+ * floored), smoothed with a ±WAVE_ENERGY_SMOOTH_HALF_WINDOW_SEC moving
+ * average, then mapped against the song's OWN 10th/90th percentile:
+ * per-song normalization makes the quiet-intro/loud-chorus contrast
+ * span the full range regardless of mastering volume. A song with a
+ * constant level (p90 <= p10) reads as 0.5 (mid speed). The value at
+ * the position is linearly interpolated between bucket centres.
+ * Undefined for an empty/unusable series or invalid position.
+ */
+export function normalizedEnergyAtPosition(
+  energiesRms?: number[],
+  positionSec?: number,
+): number | undefined {
+  'worklet';
+  if (
+    !energiesRms ||
+    energiesRms.length === 0 ||
+    positionSec === undefined ||
+    !Number.isFinite(positionSec)
+  ) {
+    return undefined;
+  }
+  const rms = energiesRms.filter(v => Number.isFinite(v) && v >= 0);
+  if (rms.length === 0) return undefined;
+  if (rms.length === 1) return 0.5;
+  const db = rms.map(v => 20 * Math.log10(Math.max(v, WAVE_ENERGY_RMS_FLOOR)));
+  const half = WAVE_ENERGY_SMOOTH_HALF_WINDOW_SEC;
+  const smoothed = db.map((_, i) => {
+    const from = Math.max(0, i - half);
+    const to = Math.min(db.length - 1, i + half);
+    let sum = 0;
+    for (let j = from; j <= to; j++) sum += db[j];
+    return sum / (to - from + 1);
+  });
+  const sorted = [...smoothed].sort((a, b) => a - b);
+  const lo = percentileOfSorted(sorted, 10);
+  const hi = percentileOfSorted(sorted, 90);
+  if (!(hi > lo)) return 0.5;
+  // Bucket i covers [i, i+1)s, centre i+0.5: sample it at pos-0.5.
+  const x = Math.min(smoothed.length - 1, Math.max(0, positionSec - 0.5));
+  const i = Math.floor(x);
+  const j = Math.min(smoothed.length - 1, i + 1);
+  const value = smoothed[i] + (smoothed[j] - smoothed[i]) * (x - i);
+  return clamp01((value - lo) / (hi - lo));
+}
+
+/** Wave speed for a normalized energy: linear across the full
+ *  [WAVE_SPEED_MIN, WAVE_SPEED_MAX] range, so quiet parts crawl at the
+ *  slowest rate the oscillating speed reaches and loud parts hit the
+ *  fastest. Undefined for a non-finite input. */
+export function waveSpeedForEnergy(energy?: number): number | undefined {
+  'worklet';
+  if (energy === undefined || !Number.isFinite(energy)) return undefined;
+  return WAVE_SPEED_MIN + (WAVE_SPEED_MAX - WAVE_SPEED_MIN) * clamp01(energy);
+}
+
+/** Wave speed at a playback position from the local (per-song
+ *  normalized) energy there. Undefined when no usable energy series
+ *  is stored - callers keep the oscillating speed. */
+export function waveSpeedAtEnergyPosition(
+  energiesRms?: number[],
+  positionSec?: number,
+): number | undefined {
+  'worklet';
+  return waveSpeedForEnergy(
+    normalizedEnergyAtPosition(energiesRms, positionSec),
+  );
+}
+
 /**
  * Effective wave time for a given number of elapsed seconds `u` since a
  * speed reset (play/resume, seek, track change), with the playback rate
@@ -267,11 +359,21 @@ export const WAVE_SPEED_PERIOD = 14;
  *   tau(u) = MEAN*u - (AMP*PERIOD/2π) * sin(2πu/PERIOD)
  * tau(0)=0, tau(PERIOD)=MEAN*PERIOD (long-term average rate MEAN), and
  * the rate is always positive (MIN>0) so tau is monotonic.
+ *
+ * When `speed` is given (beat/energy-synced: see
+ * waveSpeedAtEnergyPosition) the rate is that constant instead -
+ * tau(u) = speed*u, no oscillation. Callers fold tau at the *old*
+ * speed into their phase offset before switching speed (e.g. when the
+ * local energy at a new position differs), so the wave phase never
+ * jumps.
  */
-export function modulatedTime(uSec: number): number {
+export function modulatedTime(uSec: number, speed?: number): number {
   'worklet';
   const u = Math.max(0, uSec);
-  const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
+  if (speed !== undefined && Number.isFinite(speed) && speed > 0) {
+    return speed * u;
+  }
+  const mean = WAVE_SPEED_MEAN;
   const amp = (WAVE_SPEED_MAX - WAVE_SPEED_MIN) / 2;
   return (
     mean * u -

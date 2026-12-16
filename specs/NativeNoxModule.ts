@@ -19,6 +19,13 @@ interface POToken {
   streamingDataPoToken: string;
 }
 
+export interface BeatEnergy {
+  /** Beat timestamps in seconds. */
+  beats: number[];
+  /** Per-second RMS energy (linear amplitude); index = second. */
+  energies: number[];
+}
+
 export interface Spec extends TurboModule {
   getUri: (uri: string) => Promise<string>;
   listMediaDir: (relativeDir: string, subdir: boolean) => Promise<NoxMedia[]>;
@@ -37,6 +44,8 @@ export interface Spec extends TurboModule {
   setDarkTheme: (mode: number) => void;
   getRAMUsage: () => number;
   calcBeatsFromFile: (filePath: string) => Promise<number[]>;
+  /** Beats + per-second RMS energy from a single decode pass. */
+  calcBeatEnergyFromFile: (filePath: string) => Promise<BeatEnergy>;
 
   getPOToken: (videoId: string) => POToken;
   getPOTokenVisitor: (videoId: string, visitorData: string) => POToken;

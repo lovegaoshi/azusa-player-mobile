@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useProgress } from 'react-native-track-player';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -14,6 +14,8 @@ import {
   xToProgress,
 } from './waveMath';
 import { useNoxSetting } from '@stores/useApp';
+import { useTrackStore } from '@hooks/useActiveTrack';
+import { getSongEnergy } from '@utils/db/sqlAPI';
 import { TPSeek } from '@stores/RNObserverStore';
 import { ProgressBarProps } from './ProgressBarProps';
 import appStore from '@stores/appStore';
@@ -52,6 +54,22 @@ export default function WavyProgressBar({
   const exitSliding = useNoxSetting(state => state.disableMiniProgressSliding);
   const immediateShowPause = useNoxSetting(state => state.immediateShowPause);
   const fetchProgress = useStore(appStore, state => state.fetchProgress);
+  // Per-second RMS energy for the playing song syncs the wave speed
+  // to the local energy around the playhead (loud part -> faster
+  // wave; see waveMath.waveSpeedAtEnergyPosition). It lives in the
+  // songBeat table, not on the song: getSongEnergy(song.id) returns
+  // number[] | undefined (undefined = never detected -> WaveAnimation
+  // keeps the oscillating speed). A failed lookup must never break
+  // the progress bar.
+  const songId = useTrackStore(state => state.track?.song?.id);
+  const energies = useMemo(() => {
+    if (songId === undefined) return undefined;
+    try {
+      return getSongEnergy(songId);
+    } catch {
+      return undefined;
+    }
+  }, [songId]);
 
   const widthSV = useSharedValue(0);
   const durationSV = useSharedValue(duration);
@@ -185,6 +203,7 @@ export default function WavyProgressBar({
           scrubProgressSV={scrubProgressSV}
           seekHoldSV={seekHoldSV}
           speedResetSV={speedResetSV}
+          energies={energies}
           color={playerStyle.customColors.progressMinimumTrackTintColor}
           thumbColor={
             playerStyle.customColors.progressThumbTintColor ??
