@@ -1,4 +1,4 @@
-import { getSongBeat } from '../db/sqlAPI';
+import { getSongBeat, getSongEnergy } from '../db/sqlAPI';
 import { setSongBeat } from '../db/sqlStorage';
 import logger from '../Logger';
 import NativeNoxModule from '@specs/NativeNoxModule';
@@ -170,15 +170,31 @@ export const beatMatch = (input: IBeatMatch): [number, number] | null => {
 
 export const setNoxBeats = async (path: string, song: NoxMedia.Song) => {
   const parsedPath = path.startsWith('file://') ? path : 'file://' + path;
-  if (!isAndroid || getSongBeat(song.id) !== undefined) return;
+  // Skip only when both series are stored: rows written before energy
+  // existed have beats but a null energy column, and get one native
+  // pass to backfill (beats are recomputed identically in that pass).
+  if (
+    !isAndroid ||
+    (getSongBeat(song.id) !== undefined && getSongEnergy(song.id) !== undefined)
+  ) {
+    return;
+  }
   logger.debug(
     `[beatDetection] now starting FFMPEG/darsosDSP beatroot beat detection for ${song.id}`,
   );
-  const beats = (await NativeNoxModule?.calcBeatsFromFile?.(parsedPath)) ?? [];
+  // Single native pass returning beats + per-second RMS energy; fall
+  // back to the beats-only call if the running binary predates it.
+  const beatEnergy =
+    await NativeNoxModule?.calcBeatEnergyFromFile?.(parsedPath);
+  const beats =
+    beatEnergy?.beats ??
+    (await NativeNoxModule?.calcBeatsFromFile?.(parsedPath)) ??
+    [];
+  const energies = beatEnergy?.energies;
   logger.debug(
     beats.length > 0
       ? `[beatDetection] beat calculation saved for ${song.id}`
       : `[beatDetection] no beats found for ${song.id}`,
   );
-  setSongBeat(song.id, beats);
+  await setSongBeat(song.id, beats, energies);
 };

@@ -3,6 +3,7 @@ import {
   WAVE_LAYERS,
   WAVE_SEEK_TOLERANCE_SEC,
   WAVE_SPEED_MAX,
+  WAVE_SPEED_MEAN,
   WAVE_SPEED_MIN,
   WAVE_SPEED_PERIOD,
   WAVE_START_LENGTH,
@@ -12,12 +13,15 @@ import {
   extrapolatePosition,
   hasSeekCaughtUp,
   modulatedTime,
+  normalizedEnergyAtPosition,
   progressToHeadX,
   progressToTrackX,
   scrubGrow,
   smoothstep,
   waveCrest,
   waveEnvelope,
+  waveSpeedAtEnergyPosition,
+  waveSpeedForEnergy,
   waveStepX,
   xToProgress,
 } from '../../src/components/player/controls/ProgressBars/waveMath';
@@ -247,7 +251,7 @@ describe('waveMath (Samsung-style wavy progress bar)', () => {
     const P = WAVE_SPEED_PERIOD;
     const mean = (WAVE_SPEED_MIN + WAVE_SPEED_MAX) / 2;
     expect(WAVE_SPEED_MIN).toBe(0.7);
-    expect(WAVE_SPEED_MAX).toBe(2);
+    expect(WAVE_SPEED_MAX).toBe(3);
     expect(modulatedTime(0)).toBe(0);
     // one full cycle advances by the mean rate (average rate = mean)
     expect(modulatedTime(P)).toBeCloseTo(mean * P, 6);
@@ -276,6 +280,69 @@ describe('waveMath (Samsung-style wavy progress bar)', () => {
     expect(folded + modulatedTime(0)).toBeCloseTo(modulatedTime(u1), 10);
     const rateAfterReset = (folded + modulatedTime(h) - folded) / h;
     expect(rateAfterReset).toBeCloseTo(WAVE_SPEED_MIN, 1);
+  });
+
+  test('modulatedTime with explicit speed (energy-synced rate)', () => {
+    // constant-speed form: linear, no oscillation; invalid speed falls
+    // back to the oscillating integral
+    expect(modulatedTime(2, 2)).toBeCloseTo(4);
+    expect(modulatedTime(2, WAVE_SPEED_MAX)).toBeCloseTo(WAVE_SPEED_MAX * 2);
+    expect(modulatedTime(2, 0)).toBeCloseTo(modulatedTime(2));
+    expect(modulatedTime(2, NaN)).toBeCloseTo(modulatedTime(2));
+    // phase-continuous switch: folding the old speed's elapsed time and
+    // continuing at the new one matches a direct fold at the switch
+    const folded = modulatedTime(3, WAVE_SPEED_MIN);
+    expect(folded + modulatedTime(1, WAVE_SPEED_MAX)).toBeCloseTo(
+      WAVE_SPEED_MIN * 3 + WAVE_SPEED_MAX,
+    );
+  });
+
+  test('local energy: per-song normalized, full-range speed swing', () => {
+    // quiet first minute (RMS 0.01 ≈ -40dB), loud second (0.3 ≈ -10.5dB)
+    const energies = Array.from({ length: 120 }, (_, i) =>
+      i < 60 ? 0.01 : 0.3,
+    );
+
+    expect(normalizedEnergyAtPosition(energies, 10)).toBeCloseTo(0);
+    expect(normalizedEnergyAtPosition(energies, 110)).toBeCloseTo(1);
+    expect(waveSpeedAtEnergyPosition(energies, 10)).toBe(WAVE_SPEED_MIN);
+    expect(waveSpeedAtEnergyPosition(energies, 110)).toBe(WAVE_SPEED_MAX);
+
+    // ramp across the section boundary, strictly between the extremes
+    const s58 = waveSpeedAtEnergyPosition(energies, 58)!;
+    const s60 = waveSpeedAtEnergyPosition(energies, 60)!;
+    const s62 = waveSpeedAtEnergyPosition(energies, 62)!;
+    expect(s58).toBeLessThan(s60);
+    expect(s60).toBeLessThan(s62);
+    expect(s60).toBeGreaterThan(WAVE_SPEED_MIN);
+    expect(s60).toBeLessThan(WAVE_SPEED_MAX);
+
+    // constant level -> p90 == p10 -> mid energy/speed, no NaN
+    const constant = Array.from({ length: 60 }, () => 0.1);
+    expect(normalizedEnergyAtPosition(constant, 30)).toBeCloseTo(0.5);
+    expect(waveSpeedAtEnergyPosition(constant, 30)).toBeCloseTo(
+      WAVE_SPEED_MEAN,
+    );
+    // digital silence (all-zero RMS) floors to constant -80dB -> 0.5
+    expect(normalizedEnergyAtPosition([0, 0, 0, 0], 2)).toBeCloseTo(0.5);
+    // a single bucket has no contrast to normalize
+    expect(normalizedEnergyAtPosition([0.2], 0)).toBeCloseTo(0.5);
+
+    // unusable input -> undefined (caller falls back to BPM/oscillation)
+    expect(normalizedEnergyAtPosition(undefined, 10)).toBeUndefined();
+    expect(normalizedEnergyAtPosition([], 10)).toBeUndefined();
+    expect(normalizedEnergyAtPosition([NaN, -1], 10)).toBeUndefined();
+    expect(normalizedEnergyAtPosition(energies, NaN)).toBeUndefined();
+    expect(waveSpeedAtEnergyPosition(undefined, 10)).toBeUndefined();
+
+    // energy -> speed mapping spans the full range and clamps
+    expect(waveSpeedForEnergy(0)).toBe(WAVE_SPEED_MIN);
+    expect(waveSpeedForEnergy(1)).toBe(WAVE_SPEED_MAX);
+    expect(waveSpeedForEnergy(0.5)).toBeCloseTo(WAVE_SPEED_MEAN);
+    expect(waveSpeedForEnergy(2)).toBe(WAVE_SPEED_MAX);
+    expect(waveSpeedForEnergy(-1)).toBe(WAVE_SPEED_MIN);
+    expect(waveSpeedForEnergy(undefined)).toBeUndefined();
+    expect(waveSpeedForEnergy(NaN)).toBeUndefined();
   });
 
   test('hasSeekCaughtUp uses an inclusive tolerance window', () => {

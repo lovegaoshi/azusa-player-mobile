@@ -213,6 +213,20 @@ export const getSongBeat = (songcid: string): number[] | undefined => {
   return res === undefined ? res : (JSON.parse(res) as number[]);
 };
 
+/** Per-second RMS energy (linear amplitude, index = second) stored by
+ *  the beat-detection pass. Undefined when the song has no row or was
+ *  detected before energy existed (energy column is null). */
+export const getSongEnergy = (songcid: string): number[] | undefined => {
+  const res = db
+    .select({
+      energy: songBeatTable.energy,
+    })
+    .from(songBeatTable)
+    .where(eq(songBeatTable.songcid, songcid))
+    .get()?.energy;
+  return res == null ? undefined : (JSON.parse(res) as number[]);
+};
+
 export const getSongDownloadPath = (songcid: string): string | undefined => {
   const res = db
     .select({

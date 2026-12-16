@@ -27,6 +27,7 @@ import com.nativenoxmodule.dsp.AudioDispatcherFactory
 import com.nativenoxmodule.dsp.BUFFER_OVERLAP
 import com.nativenoxmodule.dsp.BUFFER_SIZE
 import com.nativenoxmodule.dsp.SAMPLE_RATE
+import com.nativenoxmodule.dsp.beatEnergy
 import com.nativenoxmodule.dsp.beatRoot
 import com.noxplay.noxplayer.BuildConfig
 import com.noxplay.noxplayer.MainActivity
@@ -53,14 +54,32 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
         return reactApplicationContext.currentActivity as MainActivity?
     }
 
+    private fun beatDispatcher(filePath: String) = AudioDispatcherFactory.fromPipe(
+        reactApplicationContext,
+        filePath.toUri(), 0.0, 0.0, SAMPLE_RATE, BUFFER_SIZE, BUFFER_OVERLAP
+    )
+
     override fun calcBeatsFromFile(filePath: String, promise: Promise) {
-        val dispatcher = AudioDispatcherFactory.fromPipe(
-            reactApplicationContext,
-            filePath.toUri(), 0.0, 0.0, SAMPLE_RATE, BUFFER_SIZE, BUFFER_OVERLAP
-        )
+        val dispatcher = beatDispatcher(filePath)
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 promise.resolve(Arguments.fromList(beatRoot(dispatcher)))
+            } catch (e: Exception) {
+                promise.reject(e)
+            }
+        }
+        return
+    }
+
+    override fun calcBeatEnergyFromFile(filePath: String, promise: Promise) {
+        val dispatcher = beatDispatcher(filePath)
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                val result = beatEnergy(dispatcher)
+                val map = Arguments.createMap()
+                map.putArray("beats", Arguments.fromList(result.beats))
+                map.putArray("energies", Arguments.fromList(result.energies))
+                promise.resolve(map)
             } catch (e: Exception) {
                 promise.reject(e)
             }

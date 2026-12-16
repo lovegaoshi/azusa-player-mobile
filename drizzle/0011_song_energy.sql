@@ -1,0 +1,1 @@
+ALTER TABLE `song-beat-table` ADD `energy` text;
