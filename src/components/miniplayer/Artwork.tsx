@@ -29,6 +29,7 @@ interface Props extends NoxComponent.MiniplayerProps {
   onPress: () => void;
   expand: () => void;
   viewWidth?: number;
+  lrcVisible: boolean;
 }
 
 export default function MiniplayerArtwork({
@@ -37,6 +38,7 @@ export default function MiniplayerArtwork({
   onPress,
   expand,
   viewWidth,
+  lrcVisible,
 }: Props) {
   const track = useTrackStore(s => s.track);
   const [trackCarousel, setTrackCarousel] = useState<any[]>([]);
@@ -183,7 +185,7 @@ export default function MiniplayerArtwork({
             callback={i =>
               i === -1 ? performSkipToNext() : performSkipToPrevious()
             }
-            active={track !== undefined}
+            active={track !== undefined && !lrcVisible}
             opacity={artworkOpacity}
           />
         ) : (
