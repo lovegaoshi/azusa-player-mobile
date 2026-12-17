@@ -16,7 +16,9 @@ import { MinPlayerHeight } from './Constants';
 import { useNoxSetting } from '@stores/useApp';
 import { songResolveArtwork } from '@utils/mediafetch/resolveURL';
 import logger from '@utils/Logger';
-import HorizontalCarousel from '@components/commonui/HorizontalCarousel';
+import HorizontalCarousel, {
+  type CarouselImageSource,
+} from '@components/commonui/HorizontalCarousel';
 import { performSkipToNext, performSkipToPrevious } from '@hooks/useTPControls';
 import { playNextSong } from '@stores/playingList';
 import { styles } from '../style';
@@ -41,7 +43,7 @@ export default function MiniplayerArtwork({
   lrcVisible,
 }: Props) {
   const track = useTrackStore(s => s.track);
-  const [trackCarousel, setTrackCarousel] = useState<any[]>([]);
+  const [trackCarousel, setTrackCarousel] = useState<CarouselImageSource[]>([]);
   const playerSetting = useNoxSetting(state => state.playerSetting);
   const [albumArt, setAlbumArt] = useState<string | void>();
   const width = viewWidth ?? Dimensions.get('window').width;
