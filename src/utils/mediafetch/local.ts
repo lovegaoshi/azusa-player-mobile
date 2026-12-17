@@ -69,7 +69,7 @@ const resolveURLPrefetch = async (song: NoxMedia.Song) => ({ url: song.bvid });
 const resolveURL = async (song: NoxMedia.Song) => {
   let cover: string | undefined = undefined;
   if (isAndroid) {
-    const artworkUri = await cacheAlbumArt(song.bvid);
+    const artworkUri = await cacheAlbumArt(song.bvid, song.id);
     if (artworkUri) {
       cover = await NativeNoxModule?.getUri(artworkUri);
     }
@@ -79,7 +79,7 @@ const resolveURL = async (song: NoxMedia.Song) => {
 
 const resolveArtwork = async (song: NoxMedia.Song) => {
   try {
-    const artworkUri = await cacheAlbumArt(song.bvid);
+    const artworkUri = await cacheAlbumArt(song.bvid, song.id);
     if (artworkUri) {
       return base64AlbumArt(artworkUri);
     }

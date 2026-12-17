@@ -1,3 +1,4 @@
+import md5 from 'md5';
 import { FFmpegKit, FFprobeKit } from 'ffmpeg-kit-react-native';
 import RNFetchBlob from 'react-native-blob-util';
 import TrackPlayer from 'react-native-track-player';
@@ -7,21 +8,41 @@ import { r128gain2Volume, getExt } from '../Utils';
 import { singleLimiter } from '../mediafetch/throttle';
 import { validateFile } from '../RNUtils';
 
-const tempArtPath = `${RNFetchBlob.fs.dirs.CacheDir}/tempCover.jpg`;
+/**
+ * Per-song artwork cache path in CacheDir.
+ * song.id for local songs embeds the real file path, so percent-encode it
+ * into a single valid filename component. Overly long ids (deep/unicode
+ * paths) are truncated with an md5 suffix to stay under filename limits
+ * while keeping distinct songs distinct.
+ */
+export const getAlbumArtCachePath = (songId?: string, fpath?: string) => {
+  const key = songId ?? fpath ?? 'tempCover';
+  const encoded = encodeURIComponent(key).replace(
+    /[!'()*~]/g,
+    c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  const fileName =
+    encoded.length > 180 ? `${encoded.slice(0, 180)}-${md5(key)}` : encoded;
+  return `${RNFetchBlob.fs.dirs.CacheDir}/${fileName}.jpg`;
+};
 
-export const base64AlbumArt = (path = tempArtPath) =>
+export const base64AlbumArt = (path: string) =>
   RNFetchBlob.fs
     .readFile(path, 'base64')
     .then(v => `data:image/png;base64,${v}`)
     .catch(logger.error);
 
-export const cacheAlbumArt = async (fpath: string) =>
-  singleLimiter.schedule(async () => {
-    RNFetchBlob.fs.unlink(tempArtPath).catch();
+export const cacheAlbumArt = async (fpath: string, songId?: string) => {
+  const artPath = getAlbumArtCachePath(songId, fpath);
+  if (await validateFile(artPath)) return artPath;
+  return singleLimiter.schedule(async () => {
+    // a queued call for the same song may have populated the cache while waiting
+    if (await validateFile(artPath)) return artPath;
     // HACK: exoplayer handles embedded art but I also need this for the UI...
-    await FFmpegKit.execute(`-i '${fpath}' -an -vcodec copy ${tempArtPath}`);
-    return (await validateFile(tempArtPath)) ? tempArtPath : undefined;
+    await FFmpegKit.execute(`-i '${fpath}' -an -vcodec copy -y '${artPath}'`);
+    return (await validateFile(artPath)) ? artPath : undefined;
   });
+};
 
 export const probeMetadata = async (
   fspath: string,
