@@ -43,13 +43,11 @@ export default function MiniplayerArtwork({
   const track = useTrackStore(s => s.track);
   const [trackCarousel, setTrackCarousel] = useState<any[]>([]);
   const playerSetting = useNoxSetting(state => state.playerSetting);
-  const [overwriteAlbumArt, setOverwriteAlbumArt] = useState<string | void>();
+  const [albumArt, setAlbumArt] = useState<string | void>();
   const width = viewWidth ?? Dimensions.get('window').width;
   const insets = useSafeAreaInsets();
 
-  const imgURI = playerSetting.hideCoverInMobile
-    ? ''
-    : `${overwriteAlbumArt ?? track?.artwork}`;
+  const imgURI = playerSetting.hideCoverInMobile ? '' : (albumArt ?? '');
   const img = useImage(imgURI, {
     maxHeight:
       playerSetting.artworkRes === 0 ? undefined : playerSetting.artworkRes,
@@ -147,15 +145,14 @@ export default function MiniplayerArtwork({
     },
   });
 
-  const refreshImageCarousel = () =>
-    setTrackCarousel([
-      { uri: playNextSong(-1, false)?.cover },
-      img,
-      { uri: playNextSong(1, false)?.cover },
-    ]);
+  const refreshImageCarousel = async () => {
+    const uri1 = await songResolveArtwork(playNextSong(-1, false));
+    const uri2 = await songResolveArtwork(playNextSong(1, false));
+    setTrackCarousel([{ uri: uri1 ?? '' }, img, { uri: uri2 ?? '' }]);
+  };
 
   useEffect(() => {
-    songResolveArtwork(track?.song)?.then(setOverwriteAlbumArt);
+    songResolveArtwork(track?.song)?.then(setAlbumArt);
   }, [track]);
 
   useEffect(() => {

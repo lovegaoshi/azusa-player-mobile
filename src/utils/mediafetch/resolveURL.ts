@@ -132,7 +132,7 @@ export const songResolveArtwork = (v?: NoxMedia.Song) => {
   return regexMatchOperations({
     song: v,
     regexOperations: regexResolveArtworks,
-    fallback: async () => undefined,
+    fallback: async song => song.cover,
     regexMatching: song => song.id,
   });
 };
