@@ -148,9 +148,14 @@ export default function MiniplayerArtwork({
   });
 
   const refreshImageCarousel = async () => {
-    const uri1 = await songResolveArtwork(playNextSong(-1, false));
+    const uri0 = await songResolveArtwork(playNextSong(-1, false));
+    const uri1 = await songResolveArtwork(track?.song);
     const uri2 = await songResolveArtwork(playNextSong(1, false));
-    setTrackCarousel([{ uri: uri1 ?? '' }, img, { uri: uri2 ?? '' }]);
+    setTrackCarousel([
+      { uri: uri0 ?? '' },
+      { uri: uri1 ?? '' },
+      { uri: uri2 ?? '' },
+    ]);
   };
 
   useEffect(() => {
@@ -159,7 +164,7 @@ export default function MiniplayerArtwork({
 
   useEffect(() => {
     playerSetting.artworkCarousel && refreshImageCarousel();
-  }, [img, playerSetting.artworkCarousel]);
+  }, [track, playerSetting.artworkCarousel]);
 
   return (
     <GestureDetector gesture={artworkTapGesture}>
