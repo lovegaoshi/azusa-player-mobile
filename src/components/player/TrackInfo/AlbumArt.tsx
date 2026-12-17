@@ -33,7 +33,7 @@ const AlbumArt: React.FC<Props> = ({
   const playerSetting = useNoxSetting(state => state.playerSetting);
   const [isImageVisible, setIsImageVisible] = useState(true);
   const [isLrcVisible, setIsLrcVisible] = useState(false);
-  const [overwriteAlbumArt, setOverwriteAlbumArt] = useState<string | void>();
+  const [albumArt, setAlbumArt] = useState<string | void>();
   const opacity = useRef(new Animated.Value(1)).current;
   const dimension = Dimensions.get('window');
   const coverStyle = {
@@ -83,7 +83,9 @@ const AlbumArt: React.FC<Props> = ({
   );
 
   useEffect(() => {
-    songResolveArtwork(track?.song)?.then(setOverwriteAlbumArt);
+    songResolveArtwork(track?.song)
+      ?.then(setAlbumArt)
+      .catch(() => setAlbumArt(''));
   }, [track]);
 
   return (
@@ -103,11 +105,7 @@ const AlbumArt: React.FC<Props> = ({
           <Image
             style={[styles.artwork, coverStyle]}
             source={
-              playerSetting.hideCoverInMobile
-                ? 0
-                : {
-                    uri: `${overwriteAlbumArt ?? track?.artwork}`,
-                  }
+              playerSetting.hideCoverInMobile ? 0 : { uri: albumArt ?? '' }
             }
             transition={500}
           />

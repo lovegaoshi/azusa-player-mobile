@@ -161,7 +161,9 @@ export default function MiniplayerArtwork({
   };
 
   useEffect(() => {
-    songResolveArtwork(track?.song)?.then(setAlbumArt);
+    songResolveArtwork(track?.song)
+      ?.then(setAlbumArt)
+      .catch(() => setAlbumArt(''));
   }, [track]);
 
   useEffect(() => {
