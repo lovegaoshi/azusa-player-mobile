@@ -150,7 +150,7 @@ export default function MiniplayerArtwork({
   const refreshImageCarousel = async () => {
     const [uri0, uri1, uri2] = await Promise.all([
       songResolveArtwork(playNextSong(-1, false)),
-      songResolveArtwork(track?.song),
+      playerSetting.hideCoverInMobile ? '' : songResolveArtwork(track?.song),
       songResolveArtwork(playNextSong(1, false)),
     ]);
     setTrackCarousel([
