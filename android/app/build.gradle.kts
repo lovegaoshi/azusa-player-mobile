@@ -167,7 +167,7 @@ extensions.configure(
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["videoId"] =
-            (project.findProperty("potVideoId") as String?) ?: ""
+            project.findProperty("potVideoId") as String? ?: ""
     }
     splits {
         abi {
