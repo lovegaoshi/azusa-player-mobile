@@ -1,7 +1,9 @@
 import { FFmpegKit } from 'ffmpeg-kit-react-native';
+import RNFetchBlob from 'react-native-blob-util';
 
 import { validateFile } from '../../src/utils/RNUtils';
 import {
+  albumArtCacheDir,
   cacheAlbumArt,
   getAlbumArtCachePath,
 } from '../../src/utils/ffmpeg/ffmpeg';
@@ -28,12 +30,15 @@ jest.mock('react-native-blob-util', () => ({
       readFile: jest.fn(),
       unlink: jest.fn(() => Promise.resolve(true)),
       exists: jest.fn(),
+      mkdir: jest.fn(() => Promise.resolve(true)),
     },
   },
 }));
 
 const mockExecute = FFmpegKit.execute as jest.Mock;
 const mockValidateFile = validateFile as jest.Mock;
+const mockFsExists = RNFetchBlob.fs.exists as jest.Mock;
+const mockMkdir = RNFetchBlob.fs.mkdir as unknown as jest.Mock;
 
 const FP = 'file:///storage/emulated/0/Music/song.flac';
 
@@ -42,12 +47,14 @@ beforeEach(() => {
 });
 
 describe('getAlbumArtCachePath', () => {
-  test('percent-encodes song.id into a single filename component', () => {
+  test('names the file by md5(song.id) inside APMAlbumCoverCache', () => {
     const p = getAlbumArtCachePath('local-/storage/emulated/0/Music/a b.flac');
-    expect(p).toBe(
-      '/tmp/cache/local-%2Fstorage%2Femulated%2F0%2FMusic%2Fa%20b.flac.jpg',
-    );
-    expect(p.split('/').pop()).not.toContain("'");
+    expect(albumArtCacheDir).toBe('/tmp/cache/APMAlbumCoverCache');
+    expect(p.startsWith(`${albumArtCacheDir}/`)).toBe(true);
+    const fileName = p.split('/').pop()!;
+    expect(fileName).toMatch(/^[0-9a-f]{32}\.jpg$/);
+    // a percent-decoding URI parser must resolve the file:// URI back to p
+    expect(new URL(`file://${p}`).pathname).toBe(p);
   });
 
   test('same id maps to same path, different ids to different paths', () => {
@@ -61,8 +68,8 @@ describe('getAlbumArtCachePath', () => {
     expect(getAlbumArtCachePath(undefined, FP)).toBe(
       getAlbumArtCachePath(FP, FP),
     );
-    expect(getAlbumArtCachePath(undefined, FP)).toContain(
-      encodeURIComponent(FP),
+    expect(getAlbumArtCachePath(undefined, FP)).not.toBe(
+      getAlbumArtCachePath('local-song1', FP),
     );
   });
 
@@ -94,6 +101,29 @@ describe('cacheAlbumArt', () => {
     expect(mockExecute).toHaveBeenCalledTimes(1);
     expect(mockExecute.mock.calls[0][0]).toContain(artPath);
     expect(mockExecute.mock.calls[0][0]).toContain('-vcodec copy -y');
+  });
+
+  test('creates APMAlbumCoverCache on a miss when it does not exist', async () => {
+    mockFsExists.mockResolvedValue(false);
+    mockValidateFile
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    await cacheAlbumArt(FP, 'local-song1');
+    expect(mockMkdir).toHaveBeenCalledTimes(1);
+    expect(mockMkdir).toHaveBeenCalledWith(albumArtCacheDir);
+    expect(mockExecute).toHaveBeenCalledTimes(1);
+  });
+
+  test('skips mkdir on a miss when APMAlbumCoverCache already exists', async () => {
+    mockFsExists.mockResolvedValue(true);
+    mockValidateFile
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    await cacheAlbumArt(FP, 'local-song1');
+    expect(mockMkdir).not.toHaveBeenCalled();
+    expect(mockExecute).toHaveBeenCalledTimes(1);
   });
 
   test('returns undefined when ffmpeg produces no file', async () => {

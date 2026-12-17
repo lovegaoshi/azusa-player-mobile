@@ -9,7 +9,7 @@
  * steps to refactor:
  * each site needs a fetch to parse regex extracted, a videoinfo fetcher and a song fetcher.
  */
-import { cacheAlbumArt, base64AlbumArt } from '@utils/ffmpeg/ffmpeg';
+import { cacheAlbumArt } from '@utils/ffmpeg/ffmpeg';
 import { Source } from '@enums/MediaFetch';
 import SongTS from '@objects/Song';
 import logger from '../Logger';
@@ -81,7 +81,7 @@ const resolveArtwork = async (song: NoxMedia.Song) => {
   try {
     const artworkUri = await cacheAlbumArt(song.bvid, song.id);
     if (artworkUri) {
-      return base64AlbumArt(artworkUri);
+      return `file://${artworkUri}`;
     }
   } catch (e) {
     logger.warn(`[localResolver] cannot resolve artwork of ${song.bvid}: ${e}`);
