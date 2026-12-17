@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useEffect, useState } from 'react';
-import { Image } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -26,9 +26,11 @@ const incIndex = (index: number, len: number, next = true) => {
   return nextIndex;
 };
 
+export type CarouselImageSource = ImageProps['source'];
+
 interface Props {
-  images: any[];
-  getImgSource?: (i: number, arr: any[]) => string;
+  images: CarouselImageSource[];
+  getImgSource?: (i: number, arr: CarouselImageSource[]) => CarouselImageSource;
   imgStyle?: ImageStyle;
   paddingVertical?: number;
   callback?: (direction: number, prevIndex: number) => void;
@@ -163,7 +165,7 @@ export default function HorizontalCarousel({
   }));
 
   useEffect(() => {
-    const newImages = [];
+    const newImages: CarouselImageSource[] = [];
     newImages[carouselIndex.value] = images[1];
     newImages[incIndex(carouselIndex.value, 3)] = images[2];
     newImages[incIndex(carouselIndex.value, 3, false)] = images[0];

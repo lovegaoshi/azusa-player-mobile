@@ -6,6 +6,7 @@ import android.app.UiModeManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.Context.UI_MODE_SERVICE
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Debug
@@ -31,24 +32,18 @@ import com.nativenoxmodule.dsp.beatEnergy
 import com.nativenoxmodule.dsp.beatRoot
 import com.noxplay.noxplayer.BuildConfig
 import com.noxplay.noxplayer.MainActivity
+import com.noxplay.noxplayer.potoken.PoTokenProvider
+import com.noxplay.noxplayer.potoken.PoTokenResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.schabi.newpipe.DownloaderImpl
-import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.services.youtube.PoTokenResult
 import timber.log.Timber
 import java.io.File
 
 class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSpec(reactContext) {
 
     override fun getName() = NAME
-    private val poTokenGenerator = PoTokenProviderImpl(reactContext)
-
-    init {
-        NewPipe.init(DownloaderImpl.init(null))
-    }
+    private val poTokenProvider = PoTokenProvider(reactContext)
 
     private fun getActivity(): MainActivity? {
         return reactApplicationContext.currentActivity as MainActivity?
@@ -64,6 +59,47 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 promise.resolve(Arguments.fromList(beatRoot(dispatcher)))
+            } catch (e: Exception) {
+                promise.reject(e)
+            }
+        }
+        return
+    }
+
+    private val artworkWriteLock = Any()
+
+    override fun getEmbeddedArtwork(filePath: String, destPath: String, promise: Promise) {
+        // IO dispatcher: concurrent calls extract in parallel, one
+        // MediaMetadataRetriever instance per call.
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dest = File(destPath)
+                if (dest.exists() && dest.length() > 0) {
+                    promise.resolve(destPath)
+                    return@launch
+                }
+                val mmr = MediaMetadataRetriever()
+                val bytes = try {
+                    mmr.setDataSource(filePath.removePrefix("file://"))
+                    mmr.embeddedPicture
+                } catch (e: Exception) {
+                    Timber.tag("NoxFileUtil").d("no embedded picture in $filePath: $e")
+                    null
+                } finally {
+                    mmr.release()
+                }
+                if (bytes == null) {
+                    promise.resolve(null)
+                    return@launch
+                }
+                // parallel calls for the same song must not write dest concurrently
+                synchronized(artworkWriteLock) {
+                    if (!dest.exists() || dest.length() == 0L) {
+                        dest.parentFile?.mkdirs()
+                        dest.writeBytes(bytes)
+                    }
+                }
+                promise.resolve(destPath)
             } catch (e: Exception) {
                 promise.reject(e)
             }
@@ -98,11 +134,11 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
     }
 
     override fun getPOToken(videoId: String): WritableMap? {
-        return buildPOTMap(poTokenGenerator.getWebClientPoToken(videoId, true))
+        return buildPOTMap(poTokenProvider.getPOToken(videoId))
     }
 
     override fun getPOTokenVisitor(videoId: String, visitorData: String?): WritableMap? {
-        return buildPOTMap(poTokenGenerator.getWebClientPoToken(videoId, visitorData))
+        return buildPOTMap(poTokenProvider.getPOToken(videoId, visitorData))
     }
 
     private fun listMediaDirNative(relativeDir: String, subdir: Boolean, selection: String? = null): WritableArray {

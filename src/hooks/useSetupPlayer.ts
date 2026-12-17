@@ -49,15 +49,9 @@ const initializePlayer = async (safeMode = false) => {
   await SetupService(serviceOptions);
   buildBrowseTree(playlists);
   storedPlayerSetting.inityt && ytClient().then(yt => yt.account.getInfo());
-  initializePlaybackMode(currentPlayingList.repeatMode ?? playbackMode);
-  if (currentPlayingList.repeatMode !== undefined) {
-    cycleThroughPlaymode(
-      initializePlaybackMode(
-        currentPlayingList.repeatMode ?? playbackMode,
-        false,
-      ),
-    );
-  }
+  cycleThroughPlaymode(
+    initializePlaybackMode(currentPlayingList.repeatMode ?? playbackMode),
+  );
 
   const currentQueue = getCurrentTPQueue();
   const findCurrentSong = currentQueue.find(val => val.id === currentPlayingID);

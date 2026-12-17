@@ -1,27 +1,59 @@
+import md5 from 'md5';
 import { FFmpegKit, FFprobeKit } from 'ffmpeg-kit-react-native';
 import RNFetchBlob from 'react-native-blob-util';
 import TrackPlayer from 'react-native-track-player';
+
+import NativeNoxModule from '@specs/NativeNoxModule';
 
 import { logger } from '../Logger';
 import { r128gain2Volume, getExt } from '../Utils';
 import { singleLimiter } from '../mediafetch/throttle';
 import { validateFile } from '../RNUtils';
 
-const tempArtPath = `${RNFetchBlob.fs.dirs.CacheDir}/tempCover.jpg`;
+export const albumArtCacheDir = `${RNFetchBlob.fs.dirs.CacheDir}/APMAlbumCoverCache`;
 
-export const base64AlbumArt = (path = tempArtPath) =>
-  RNFetchBlob.fs
-    .readFile(path, 'base64')
-    .then(v => `data:image/png;base64,${v}`)
-    .catch(logger.error);
+export const getAlbumArtCachePath = (songId?: string, fpath?: string) => {
+  const key = songId ?? fpath ?? 'tempCover';
+  return `${albumArtCacheDir}/${md5(key)}.jpg`;
+};
 
-export const cacheAlbumArt = async (fpath: string) =>
-  singleLimiter.schedule(async () => {
-    RNFetchBlob.fs.unlink(tempArtPath).catch();
+/** Create APMAlbumCoverCache if necessary (blob-util mkdir rejects EEXIST). */
+const ensureAlbumArtCacheDir = async () => {
+  if (!(await RNFetchBlob.fs.exists(albumArtCacheDir))) {
+    await RNFetchBlob.fs.mkdir(albumArtCacheDir);
+  }
+};
+
+/**
+ * Extract embedded artwork natively (MediaMetadataRetriever) into artPath.
+ * Resolves artPath on success, undefined when unavailable (no iOS impl,
+ * no embedded picture) so callers can fall back to ffmpeg.
+ */
+const extractEmbeddedArtworkNative = async (fpath: string, artPath: string) => {
+  try {
+    return (
+      (await NativeNoxModule?.getEmbeddedArtwork(fpath, artPath)) || undefined
+    );
+  } catch (e) {
+    logger.debug(`[ffmpeg] native embedded artwork failed for ${fpath}: ${e}`);
+    return undefined;
+  }
+};
+
+export const cacheAlbumArt = async (fpath: string, songId?: string) => {
+  const artPath = getAlbumArtCachePath(songId, fpath);
+  if (await validateFile(artPath)) return artPath;
+  const nativeArtPath = await extractEmbeddedArtworkNative(fpath, artPath);
+  if (nativeArtPath) return nativeArtPath;
+  return singleLimiter.schedule(async () => {
+    // a queued call for the same song may have populated the cache while waiting
+    if (await validateFile(artPath)) return artPath;
+    await ensureAlbumArtCacheDir();
     // HACK: exoplayer handles embedded art but I also need this for the UI...
-    await FFmpegKit.execute(`-i '${fpath}' -an -vcodec copy ${tempArtPath}`);
-    return (await validateFile(tempArtPath)) ? tempArtPath : undefined;
+    await FFmpegKit.execute(`-i '${fpath}' -an -vcodec copy -y '${artPath}'`);
+    return (await validateFile(artPath)) ? artPath : undefined;
   });
+};
 
 export const probeMetadata = async (
   fspath: string,

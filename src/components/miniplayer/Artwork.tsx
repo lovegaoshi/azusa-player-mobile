@@ -1,4 +1,4 @@
-import { TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { Dimensions } from 'react-native';
 import Animated, {
   interpolate,
   SharedValue,
@@ -8,16 +8,21 @@ import Animated, {
 import { useEffect, useState } from 'react';
 import { Image, useImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTrackStore } from '@hooks/useActiveTrack';
 import { MinPlayerHeight } from './Constants';
 import { useNoxSetting } from '@stores/useApp';
 import { songResolveArtwork } from '@utils/mediafetch/resolveURL';
 import logger from '@utils/Logger';
-import HorizontalCarousel from '@components/commonui/HorizontalCarousel';
+import HorizontalCarousel, {
+  type CarouselImageSource,
+} from '@components/commonui/HorizontalCarousel';
 import { performSkipToNext, performSkipToPrevious } from '@hooks/useTPControls';
 import { playNextSong } from '@stores/playingList';
 import { styles } from '../style';
+import ArtworkSeekZones from './ArtworkSeekZones';
 
 const AnimatedExpoImage = Animated.createAnimatedComponent(Image);
 
@@ -26,6 +31,7 @@ interface Props extends NoxComponent.MiniplayerProps {
   onPress: () => void;
   expand: () => void;
   viewWidth?: number;
+  lrcVisible: boolean;
 }
 
 export default function MiniplayerArtwork({
@@ -34,17 +40,16 @@ export default function MiniplayerArtwork({
   onPress,
   expand,
   viewWidth,
+  lrcVisible,
 }: Props) {
   const track = useTrackStore(s => s.track);
-  const [trackCarousel, setTrackCarousel] = useState<any[]>([]);
+  const [trackCarousel, setTrackCarousel] = useState<CarouselImageSource[]>([]);
   const playerSetting = useNoxSetting(state => state.playerSetting);
-  const [overwriteAlbumArt, setOverwriteAlbumArt] = useState<string | void>();
+  const [albumArt, setAlbumArt] = useState<string | void>();
   const width = viewWidth ?? Dimensions.get('window').width;
   const insets = useSafeAreaInsets();
 
-  const imgURI = playerSetting.hideCoverInMobile
-    ? ''
-    : `${overwriteAlbumArt ?? track?.artwork}`;
+  const imgURI = playerSetting.hideCoverInMobile ? '' : (albumArt ?? '');
   const img = useImage(imgURI, {
     maxHeight:
       playerSetting.artworkRes === 0 ? undefined : playerSetting.artworkRes,
@@ -131,23 +136,42 @@ export default function MiniplayerArtwork({
     }
   };
 
-  const refreshImageCarousel = () =>
-    setTrackCarousel([
-      { uri: playNextSong(-1, false)?.cover },
-      img,
-      { uri: playNextSong(1, false)?.cover },
+  // RNGH tap instead of TouchableWithoutFeedback: the RN touchable becomes
+  // the responder for the whole artwork and swallows touches before the
+  // long-press seek zones (ArtworkSeekZones) can recognize. Keeping the
+  // press as a gesture too means a quick tap fires onImagePress while a
+  // hold lets the zones' long press win the race.
+  const artworkTapGesture = useTapGesture({
+    onActivate: () => {
+      scheduleOnRN(onImagePress);
+    },
+  });
+
+  const refreshImageCarousel = async () => {
+    const [uri0, uri1, uri2] = await Promise.all([
+      songResolveArtwork(playNextSong(-1, false)),
+      playerSetting.hideCoverInMobile ? '' : songResolveArtwork(track?.song),
+      songResolveArtwork(playNextSong(1, false)),
     ]);
+    setTrackCarousel([
+      { uri: uri0 ?? '' },
+      { uri: uri1 ?? '' },
+      { uri: uri2 ?? '' },
+    ]);
+  };
 
   useEffect(() => {
-    songResolveArtwork(track?.song)?.then(setOverwriteAlbumArt);
+    songResolveArtwork(track?.song)
+      ?.then(setAlbumArt)
+      .catch(() => setAlbumArt(''));
   }, [track]);
 
   useEffect(() => {
     playerSetting.artworkCarousel && refreshImageCarousel();
-  }, [img, playerSetting.artworkCarousel]);
+  }, [track, playerSetting.artworkCarousel]);
 
   return (
-    <TouchableWithoutFeedback onPress={onImagePress}>
+    <GestureDetector gesture={artworkTapGesture}>
       <Animated.View
         style={[
           {
@@ -169,7 +193,7 @@ export default function MiniplayerArtwork({
             callback={i =>
               i === -1 ? performSkipToNext() : performSkipToPrevious()
             }
-            active={track !== undefined}
+            active={track !== undefined && !lrcVisible}
             opacity={artworkOpacity}
           />
         ) : (
@@ -181,7 +205,12 @@ export default function MiniplayerArtwork({
             />
           )
         )}
+        <ArtworkSeekZones
+          width={width}
+          artworkScale={artworkScale}
+          enabled={!playerSetting.artworkCarousel}
+        />
       </Animated.View>
-    </TouchableWithoutFeedback>
+    </GestureDetector>
   );
 }

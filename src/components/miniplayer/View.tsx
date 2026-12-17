@@ -200,6 +200,7 @@ export default function MiniplayerView({
             onPress={onArtworkPress}
             expand={expand}
             viewWidth={width}
+            lrcVisible={lrcVisible}
           />
           <MiniControls miniplayerHeight={miniplayerHeight} expand={expand} />
         </View>
