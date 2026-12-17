@@ -46,6 +46,15 @@ export interface Spec extends TurboModule {
   calcBeatsFromFile: (filePath: string) => Promise<number[]>;
   /** Beats + per-second RMS energy from a single decode pass. */
   calcBeatEnergyFromFile: (filePath: string) => Promise<BeatEnergy>;
+  /**
+   * Extract embedded artwork via MediaMetadataRetriever into destPath.
+   * Resolves destPath if the file exists/was written, or null if the
+   * source has no embedded picture.
+   */
+  getEmbeddedArtwork: (
+    filePath: string,
+    destPath: string,
+  ) => Promise<string | null>;
 
   getPOToken: (videoId: string) => POToken;
   getPOTokenVisitor: (videoId: string, visitorData: string) => POToken;

@@ -6,6 +6,7 @@ import android.app.UiModeManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.Context.UI_MODE_SERVICE
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Debug
@@ -58,6 +59,47 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 promise.resolve(Arguments.fromList(beatRoot(dispatcher)))
+            } catch (e: Exception) {
+                promise.reject(e)
+            }
+        }
+        return
+    }
+
+    private val artworkWriteLock = Any()
+
+    override fun getEmbeddedArtwork(filePath: String, destPath: String, promise: Promise) {
+        // IO dispatcher: concurrent calls extract in parallel, one
+        // MediaMetadataRetriever instance per call.
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dest = File(destPath)
+                if (dest.exists() && dest.length() > 0) {
+                    promise.resolve(destPath)
+                    return@launch
+                }
+                val mmr = MediaMetadataRetriever()
+                val bytes = try {
+                    mmr.setDataSource(filePath.removePrefix("file://"))
+                    mmr.embeddedPicture
+                } catch (e: Exception) {
+                    Timber.tag("NoxFileUtil").d("no embedded picture in $filePath: $e")
+                    null
+                } finally {
+                    mmr.release()
+                }
+                if (bytes == null) {
+                    promise.resolve(null)
+                    return@launch
+                }
+                // parallel calls for the same song must not write dest concurrently
+                synchronized(artworkWriteLock) {
+                    if (!dest.exists() || dest.length() == 0L) {
+                        dest.parentFile?.mkdirs()
+                        dest.writeBytes(bytes)
+                    }
+                }
+                promise.resolve(destPath)
             } catch (e: Exception) {
                 promise.reject(e)
             }

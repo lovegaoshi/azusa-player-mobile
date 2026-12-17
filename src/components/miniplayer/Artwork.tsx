@@ -148,9 +148,11 @@ export default function MiniplayerArtwork({
   });
 
   const refreshImageCarousel = async () => {
-    const uri0 = await songResolveArtwork(playNextSong(-1, false));
-    const uri1 = await songResolveArtwork(track?.song);
-    const uri2 = await songResolveArtwork(playNextSong(1, false));
+    const [uri0, uri1, uri2] = await Promise.all([
+      songResolveArtwork(playNextSong(-1, false)),
+      songResolveArtwork(track?.song),
+      songResolveArtwork(playNextSong(1, false)),
+    ]);
     setTrackCarousel([
       { uri: uri0 ?? '' },
       { uri: uri1 ?? '' },

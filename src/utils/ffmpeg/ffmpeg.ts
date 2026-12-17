@@ -3,6 +3,8 @@ import { FFmpegKit, FFprobeKit } from 'ffmpeg-kit-react-native';
 import RNFetchBlob from 'react-native-blob-util';
 import TrackPlayer from 'react-native-track-player';
 
+import NativeNoxModule from '@specs/NativeNoxModule';
+
 import { logger } from '../Logger';
 import { r128gain2Volume, getExt } from '../Utils';
 import { singleLimiter } from '../mediafetch/throttle';
@@ -22,9 +24,27 @@ const ensureAlbumArtCacheDir = async () => {
   }
 };
 
+/**
+ * Extract embedded artwork natively (MediaMetadataRetriever) into artPath.
+ * Resolves artPath on success, undefined when unavailable (no iOS impl,
+ * no embedded picture) so callers can fall back to ffmpeg.
+ */
+const extractEmbeddedArtworkNative = async (fpath: string, artPath: string) => {
+  try {
+    return (
+      (await NativeNoxModule?.getEmbeddedArtwork(fpath, artPath)) || undefined
+    );
+  } catch (e) {
+    logger.debug(`[ffmpeg] native embedded artwork failed for ${fpath}: ${e}`);
+    return undefined;
+  }
+};
+
 export const cacheAlbumArt = async (fpath: string, songId?: string) => {
   const artPath = getAlbumArtCachePath(songId, fpath);
   if (await validateFile(artPath)) return artPath;
+  const nativeArtPath = await extractEmbeddedArtworkNative(fpath, artPath);
+  if (nativeArtPath) return nativeArtPath;
   return singleLimiter.schedule(async () => {
     // a queued call for the same song may have populated the cache while waiting
     if (await validateFile(artPath)) return artPath;

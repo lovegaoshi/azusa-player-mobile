@@ -1,6 +1,7 @@
 import { FFmpegKit } from 'ffmpeg-kit-react-native';
 import RNFetchBlob from 'react-native-blob-util';
 
+import NativeNoxModule from '../../specs/NativeNoxModule';
 import { validateFile } from '../../src/utils/RNUtils';
 import {
   albumArtCacheDir,
@@ -22,6 +23,11 @@ jest.mock('../../src/utils/RNUtils', () => ({
   validateFile: jest.fn(),
 }));
 
+jest.mock('../../specs/NativeNoxModule', () => ({
+  __esModule: true,
+  default: { getEmbeddedArtwork: jest.fn() },
+}));
+
 jest.mock('react-native-blob-util', () => ({
   __esModule: true,
   default: {
@@ -39,6 +45,7 @@ const mockExecute = FFmpegKit.execute as jest.Mock;
 const mockValidateFile = validateFile as jest.Mock;
 const mockFsExists = RNFetchBlob.fs.exists as jest.Mock;
 const mockMkdir = RNFetchBlob.fs.mkdir as unknown as jest.Mock;
+const mockNativeArtwork = NativeNoxModule?.getEmbeddedArtwork as jest.Mock;
 
 const FP = 'file:///storage/emulated/0/Music/song.flac';
 
@@ -83,14 +90,36 @@ describe('getAlbumArtCachePath', () => {
 });
 
 describe('cacheAlbumArt', () => {
-  test('cache hit returns existing file without running ffmpeg', async () => {
+  test('cache hit returns existing file without running ffmpeg or native', async () => {
     mockValidateFile.mockResolvedValue(true);
     const result = await cacheAlbumArt(FP, 'local-song1');
     expect(result).toBe(getAlbumArtCachePath('local-song1', FP));
     expect(mockExecute).not.toHaveBeenCalled();
+    expect(mockNativeArtwork).not.toHaveBeenCalled();
+  });
+
+  test('native extraction hit returns the cached path without ffmpeg', async () => {
+    const artPath = getAlbumArtCachePath('local-song1', FP);
+    mockValidateFile.mockResolvedValue(false);
+    mockNativeArtwork.mockResolvedValue(artPath);
+    await expect(cacheAlbumArt(FP, 'local-song1')).resolves.toBe(artPath);
+    expect(mockNativeArtwork).toHaveBeenCalledWith(FP, artPath);
+    expect(mockExecute).not.toHaveBeenCalled();
+  });
+
+  test('native extraction failure falls back to ffmpeg', async () => {
+    mockNativeArtwork.mockRejectedValue(new Error('boom'));
+    mockValidateFile
+      .mockResolvedValueOnce(false) // probe before native/limiter
+      .mockResolvedValueOnce(false) // re-check inside limiter
+      .mockResolvedValueOnce(true); // post-extract validation
+    const result = await cacheAlbumArt(FP, 'local-song1');
+    expect(result).toBe(getAlbumArtCachePath('local-song1', FP));
+    expect(mockExecute).toHaveBeenCalledTimes(1);
   });
 
   test('cache miss extracts once to the per-song path', async () => {
+    mockNativeArtwork.mockResolvedValue(null);
     mockValidateFile
       .mockResolvedValueOnce(false) // probe before limiter
       .mockResolvedValueOnce(false) // re-check inside limiter
@@ -104,6 +133,7 @@ describe('cacheAlbumArt', () => {
   });
 
   test('creates APMAlbumCoverCache on a miss when it does not exist', async () => {
+    mockNativeArtwork.mockResolvedValue(null);
     mockFsExists.mockResolvedValue(false);
     mockValidateFile
       .mockResolvedValueOnce(false)
@@ -116,6 +146,7 @@ describe('cacheAlbumArt', () => {
   });
 
   test('skips mkdir on a miss when APMAlbumCoverCache already exists', async () => {
+    mockNativeArtwork.mockResolvedValue(null);
     mockFsExists.mockResolvedValue(true);
     mockValidateFile
       .mockResolvedValueOnce(false)
@@ -127,12 +158,14 @@ describe('cacheAlbumArt', () => {
   });
 
   test('returns undefined when ffmpeg produces no file', async () => {
+    mockNativeArtwork.mockResolvedValue(null);
     mockValidateFile.mockResolvedValue(false);
     await expect(cacheAlbumArt(FP, 'local-song1')).resolves.toBeUndefined();
     expect(mockExecute).toHaveBeenCalledTimes(1);
   });
 
   test('concurrent calls for the same song extract only once', async () => {
+    mockNativeArtwork.mockResolvedValue(null);
     let extracted = false;
     mockValidateFile.mockImplementation(async () => extracted);
     mockExecute.mockImplementation(async () => {
