@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { View, ScrollView, Alert } from 'react-native';
-import { List } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 
 // eslint-disable-next-line import/no-unresolved
@@ -12,7 +11,6 @@ import useVersionCheck from '@hooks/useVersionCheck';
 import { SelectSettingEntry, SettingEntry } from '../helpers/SettingEntry';
 import NoxCache from '@utils/Cache';
 import useCleanCache from '@hooks/useCleanCache';
-import GroupView from '../../background/GroupView';
 import showLog from '../debug/Log';
 import { showDebugLog } from '../debug/DebugConsole';
 import {
@@ -105,118 +103,114 @@ export const Home = ({
 
   return (
     <ScrollView>
-      <List.Section>
-        <GroupView>
-          <View>
-            {isAndroid && (
-              <RenderSetting
-                item={developerSettings.parseEmbeddedArtwork}
-                delayedLoading={false}
-              />
-            )}
-            {isAndroid && (
-              <RenderSetting
-                item={developerSettings.resumeOnPause}
-                delayedLoading={false}
-              />
-            )}
-            {isAndroid && (
-              <RenderSetting
-                item={developerSettings.crossfadeRetry}
-                delayedLoading={false}
-              />
-            )}
-            <RenderSetting
-              item={developerSettings.memoryEfficiency}
-              delayedLoading={false}
-            />
-          </View>
-        </GroupView>
-        <SettingListItem
-          icon={Icons.plugins}
-          settingName="PluginsSetting"
-          onPress={() => navigation.navigate(Route.PLUGINS)}
-          settingCategory="Settings"
-        />
-        <SettingListItem
-          icon={Icons.debugPanel}
-          settingName="DebugPanel"
-          onPress={() => navigation.navigate(Route.DEBUGPANEL)}
-          settingCategory="Settings"
-        />
-        {!APPSTORE && (
-          <SettingListItem
-            icon={Icons.update}
-            settingName="VersionCheck"
-            onPress={() => checkVersion(false)}
-            settingCategory="DeveloperSettings"
+      <View>
+        {isAndroid && (
+          <RenderSetting
+            item={developerSettings.parseEmbeddedArtwork}
+            delayedLoading={false}
           />
         )}
+        {isAndroid && (
+          <RenderSetting
+            item={developerSettings.resumeOnPause}
+            delayedLoading={false}
+          />
+        )}
+        {isAndroid && (
+          <RenderSetting
+            item={developerSettings.crossfadeRetry}
+            delayedLoading={false}
+          />
+        )}
+        <RenderSetting
+          item={developerSettings.memoryEfficiency}
+          delayedLoading={false}
+        />
+      </View>
+      <SettingListItem
+        icon={Icons.plugins}
+        settingName="PluginsSetting"
+        onPress={() => navigation.navigate(Route.PLUGINS)}
+        settingCategory="Settings"
+      />
+      <SettingListItem
+        icon={Icons.debugPanel}
+        settingName="DebugPanel"
+        onPress={() => navigation.navigate(Route.DEBUGPANEL)}
+        settingCategory="Settings"
+      />
+      {!APPSTORE && (
         <SettingListItem
-          icon={Icons.showlog}
-          settingName="DebugLog"
-          onPress={showDebugLog}
+          icon={Icons.update}
+          settingName="VersionCheck"
+          onPress={() => checkVersion(false)}
           settingCategory="DeveloperSettings"
         />
-        <SettingListItem
-          icon={Icons.showlog}
-          settingName="Log"
-          onPress={() => showLog()}
-          settingCategory="DeveloperSettings"
-        />
-        <SettingListItem
-          icon={Icons.setlog}
-          settingName="LogLevel"
-          onPress={selectLogLevel}
-          settingCategory="DeveloperSettings"
-          modifyDescription={val =>
-            `${val}: ${logLevelString[getState().logLevel]}`
-          }
-        />
-        <PlayerSettingItems
-          setCurrentSelectOption={setCurrentSelectOption}
-          setSelectVisible={setSelectVisible}
-        />
-        <SettingListItem
-          icon={Icons.clearcache}
-          settingName="ClearCache"
-          onPress={NoxCache.noxMediaCache.clearCache}
-          settingCategory="DeveloperSettings"
-          modifyDescription={() =>
-            t('DeveloperSettings.ClearCacheDesc2', {
-              val: NoxCache.noxMediaCache.cacheSize() || 0,
-            })
-          }
-        />
-        <SettingListItem
-          icon={Icons.clearOrphanCache}
-          settingName="ClearOrphanedCache"
-          onPress={cleanOrphanedCache}
-          settingCategory="DeveloperSettings"
-          modifyDescription={() =>
-            t('DeveloperSettings.ClearOrphanedCacheDesc2', {
-              val: orphanedCache.length,
-            })
-          }
-        />
-        <SettingListItem
-          icon={Icons.Tanaka}
-          settingName="Tanaka"
-          onPress={async () =>
-            Alert.alert(
-              t('DeveloperSettings.TanakaName'),
-              await getTakanaDesc(),
-              [
-                { text: t('Dialog.nullify'), onPress: disableTanaka },
-                { text: t('Dialog.ok'), onPress: enableTanaka },
-              ],
-              { cancelable: true },
-            )
-          }
-          settingCategory="DeveloperSettings"
-        />
-        {LOCKHASH && <OTA />}
-      </List.Section>
+      )}
+      <SettingListItem
+        icon={Icons.showlog}
+        settingName="DebugLog"
+        onPress={showDebugLog}
+        settingCategory="DeveloperSettings"
+      />
+      <SettingListItem
+        icon={Icons.showlog}
+        settingName="Log"
+        onPress={() => showLog()}
+        settingCategory="DeveloperSettings"
+      />
+      <SettingListItem
+        icon={Icons.setlog}
+        settingName="LogLevel"
+        onPress={selectLogLevel}
+        settingCategory="DeveloperSettings"
+        modifyDescription={val =>
+          `${val}: ${logLevelString[getState().logLevel]}`
+        }
+      />
+      <PlayerSettingItems
+        setCurrentSelectOption={setCurrentSelectOption}
+        setSelectVisible={setSelectVisible}
+      />
+      <SettingListItem
+        icon={Icons.clearcache}
+        settingName="ClearCache"
+        onPress={NoxCache.noxMediaCache.clearCache}
+        settingCategory="DeveloperSettings"
+        modifyDescription={() =>
+          t('DeveloperSettings.ClearCacheDesc2', {
+            val: NoxCache.noxMediaCache.cacheSize() || 0,
+          })
+        }
+      />
+      <SettingListItem
+        icon={Icons.clearOrphanCache}
+        settingName="ClearOrphanedCache"
+        onPress={cleanOrphanedCache}
+        settingCategory="DeveloperSettings"
+        modifyDescription={() =>
+          t('DeveloperSettings.ClearOrphanedCacheDesc2', {
+            val: orphanedCache.length,
+          })
+        }
+      />
+      <SettingListItem
+        icon={Icons.Tanaka}
+        settingName="Tanaka"
+        onPress={async () =>
+          Alert.alert(
+            t('DeveloperSettings.TanakaName'),
+            await getTakanaDesc(),
+            [
+              { text: t('Dialog.nullify'), onPress: disableTanaka },
+              { text: t('Dialog.ok'), onPress: enableTanaka },
+            ],
+            { cancelable: true },
+          )
+        }
+        settingCategory="DeveloperSettings"
+      />
+      {LOCKHASH && <OTA />}
     </ScrollView>
   );
 };
