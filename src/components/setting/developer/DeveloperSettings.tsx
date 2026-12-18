@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { View, ScrollView, Alert } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 // eslint-disable-next-line import/no-unresolved
@@ -12,17 +12,14 @@ import NoxCache from '@utils/Cache';
 import useCleanCache from '@hooks/useCleanCache';
 import showLog from '../debug/Log';
 import { showDebugLog } from '../debug/DebugConsole';
-import {
-  getTakanaDesc,
-  disableTanaka,
-  enableTanaka,
-} from '@hooks/useTanakaAmazingCommodities';
 import { isAndroid, selfDestruct } from '@utils/RNUtils';
 import { SelectDialogChildren } from '../SelectDialogWrapper';
 import { Route, Icons } from './enums';
 import OTA from './OTA';
-import PlayerSettingItems from './PlayerSettingItems';
+import SetArtworkResButton from './SetArtworkResButton';
 import SetLogButton from './SetLogButton';
+import SetTanakaButton from './TanakaAmazingCommodities';
+import SetCacheButton from './SetCacheButton';
 
 const developerSettings: { [key: string]: SettingEntry } = {
   parseEmbeddedArtwork: {
@@ -128,7 +125,11 @@ export const Home = ({
         setCurrentSelectOption={setCurrentSelectOption}
         setSelectVisible={setSelectVisible}
       />
-      <PlayerSettingItems
+      <SetArtworkResButton
+        setCurrentSelectOption={setCurrentSelectOption}
+        setSelectVisible={setSelectVisible}
+      />
+      <SetCacheButton
         setCurrentSelectOption={setCurrentSelectOption}
         setSelectVisible={setSelectVisible}
       />
@@ -154,22 +155,7 @@ export const Home = ({
           })
         }
       />
-      <SettingListItem
-        icon={Icons.Tanaka}
-        settingName="Tanaka"
-        onPress={async () =>
-          Alert.alert(
-            t('DeveloperSettings.TanakaName'),
-            await getTakanaDesc(),
-            [
-              { text: t('Dialog.nullify'), onPress: disableTanaka },
-              { text: t('Dialog.ok'), onPress: enableTanaka },
-            ],
-            { cancelable: true },
-          )
-        }
-        settingCategory="DeveloperSettings"
-      />
+      <SetTanakaButton />
       {LOCKHASH && <OTA />}
     </ScrollView>
   );

@@ -9,6 +9,7 @@ import NoWeebButton from './NoWeebButton';
 import SelectPhotoButton from './SelectPhotoButton';
 import { isAndroid } from '@utils/RNUtils';
 import CropArtworkButton from './CropArtworkButton';
+import SetFontSizeButton from './SetFontSizeButton';
 
 export enum VIEW {
   HOME = 'AppearanceHome',
@@ -62,6 +63,10 @@ export default function AppearanceSettings({
       <SelectDarkModeButton />
       <NoWeebButton />
       <SelectPhotoButton />
+      <SetFontSizeButton
+        setCurrentSelectOption={setCurrentSelectOption}
+        setSelectVisible={setSelectVisible}
+      />
       <RenderSetting
         item={{
           settingName: 'alwaysShowBottomTab',
