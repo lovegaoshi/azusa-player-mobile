@@ -26,7 +26,9 @@ import { SearchRegex } from '@enums/Playlist';
 import { Source } from '@enums/MediaFetch';
 import { isAndroid10 } from '@utils/RNUtils';
 import { copyCacheToDir } from '@utils/download/download';
-import NoxBottomSheet from '@components/commonui/bottomsheet/NoxBottomSheet';
+import NoxBottomSheet, {
+  bottomSheetStyles,
+} from '@components/commonui/bottomsheet/NoxBottomSheet';
 import SetMVButton from '@components/songmenu/SetMVButton';
 import { useTrackStore } from '@hooks/useActiveTrack';
 
@@ -152,7 +154,7 @@ export default function SongMenuSheet({
           <Divider />
         </>
       )}
-      <View style={mStyles.rowBtnView}>
+      <View style={bottomSheetStyles.rowBtnView}>
         <CopiedPlaylistButton
           getFromListOnClick={selectedPlaylist}
           showSheet={showSheet}
@@ -294,5 +296,4 @@ export const mStyles = StyleSheet.create({
   },
   albumArt: { width: 50, height: 50, borderRadius: 5 },
   songTitle: { paddingLeft: 5 },
-  rowBtnView: { flexDirection: 'row', paddingVertical: 10 },
 });
