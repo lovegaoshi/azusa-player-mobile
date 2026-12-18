@@ -4,11 +4,13 @@ import Slider from '@react-native-community/slider';
 import { useTranslation } from 'react-i18next';
 
 import { PaperText as Text } from '@components/commonui/ScaledText';
+import BeatEnergyPlot from '../debug/BeatEnergyPlot';
 
 export default () => {
   const { t } = useTranslation();
   return (
     <View>
+      <BeatEnergyPlot />
       <Text>{t('DeveloperSettings.tpVolumeSlider')}</Text>
       <Slider
         style={styles.volumeSlider}
