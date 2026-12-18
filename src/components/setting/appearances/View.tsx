@@ -36,7 +36,6 @@ const AppearanceSetting = () => {
         options={{
           headerShown: false,
           ...DefaultScreenOption,
-          freezeOnBlur: true,
         }}
       />
       <Stack.Screen

@@ -7,9 +7,7 @@ import SettingListItem from './SettingListItem';
 
 interface SelectProps<T> {
   setVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  setCurrentOption: React.Dispatch<
-    React.SetStateAction<SelectSettingEntry<T> | undefined>
-  >;
+  setCurrentOption: React.Dispatch<React.SetStateAction<SelectSettingEntry<T>>>;
   options: T[];
   defaultIndex?: number;
   callback?: () => void;
