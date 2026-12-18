@@ -152,15 +152,14 @@ const getCandidateName = (option: NoxLyric.NoxFetchedLyric): CandidateName => {
 /**
  * How well an option's song name matches the query, in [0, 1]. Compares
  * title-against-title as well as artist+title against artist+title (the
- * search text may already contain the artist). Video-native subtitles
- * have no song name and score 0.
+ * search text may already contain the artist).
  */
 export const scoreLrcOption = (
   option: NoxLyric.NoxFetchedLyric,
   query: LrcRankQuery,
 ): number => {
   const { source } = option;
-  if (source && VIDEO_NATIVE_SOURCES.has(source)) return 0;
+  if (source && VIDEO_NATIVE_SOURCES.has(source)) return 0.5;
   const { name, artist, fromLabel } = getCandidateName(option);
   if (!name) return 0;
   const combinedQuery = [query.title, query.artist].filter(Boolean).join(' ');
