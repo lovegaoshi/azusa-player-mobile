@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE, LOCKHASH } from '@env';
-import { logStore, LOGLEVEL } from '@utils/Logger';
 import { RenderSetting } from '../helpers/RenderSetting';
 import SettingListItem from '../helpers/SettingListItem';
 import useVersionCheck from '@hooks/useVersionCheck';
-import { SelectSettingEntry, SettingEntry } from '../helpers/SettingEntry';
+import { SettingEntry } from '../helpers/SettingEntry';
 import NoxCache from '@utils/Cache';
 import useCleanCache from '@hooks/useCleanCache';
 import showLog from '../debug/Log';
@@ -23,6 +22,7 @@ import { SelectDialogChildren } from '../SelectDialogWrapper';
 import { Route, Icons } from './enums';
 import OTA from './OTA';
 import PlayerSettingItems from './PlayerSettingItems';
+import SetLogButton from './SetLogButton';
 
 const developerSettings: { [key: string]: SettingEntry } = {
   parseEmbeddedArtwork: {
@@ -53,16 +53,6 @@ const developerSettings: { [key: string]: SettingEntry } = {
   },
    */
 };
-const LogOptions = [
-  LOGLEVEL.DEBUG,
-  LOGLEVEL.INFO,
-  LOGLEVEL.WARN,
-  LOGLEVEL.ERROR,
-  LOGLEVEL.CRITICAL,
-  LOGLEVEL.NONE,
-];
-
-const { getState, setState } = logStore;
 
 interface HomeProps
   extends NoxComponent.StackNavigationProps, SelectDialogChildren<any> {}
@@ -75,31 +65,6 @@ export const Home = ({
   const { t } = useTranslation();
   const { checkVersion } = useVersionCheck();
   const { orphanedCache, cleanOrphanedCache } = useCleanCache();
-
-  // HACK: doesnt render on my phone?!
-  const logLevelString = [
-    t('DeveloperSettings.LogLevel0'),
-    t('DeveloperSettings.LogLevel1'),
-    t('DeveloperSettings.LogLevel2'),
-    t('DeveloperSettings.LogLevel3'),
-    t('DeveloperSettings.LogLevel4'),
-    t('DeveloperSettings.LogLevel5'),
-  ];
-
-  const selectLogLevel = () => {
-    setSelectVisible(true);
-    setCurrentSelectOption({
-      options: LogOptions,
-      renderOption: (option: number) => logLevelString[option],
-      defaultIndex: getState().logLevel,
-      onClose: () => setSelectVisible(false),
-      onSubmit: (index: number) => {
-        setState({ logLevel: index });
-        setSelectVisible(false);
-      },
-      title: t('DeveloperSettings.LogLevelName'),
-    } as SelectSettingEntry<number>);
-  };
 
   return (
     <ScrollView>
@@ -159,14 +124,9 @@ export const Home = ({
         onPress={() => showLog()}
         settingCategory="DeveloperSettings"
       />
-      <SettingListItem
-        icon={Icons.setlog}
-        settingName="LogLevel"
-        onPress={selectLogLevel}
-        settingCategory="DeveloperSettings"
-        modifyDescription={val =>
-          `${val}: ${logLevelString[getState().logLevel]}`
-        }
+      <SetLogButton
+        setCurrentSelectOption={setCurrentSelectOption}
+        setSelectVisible={setSelectVisible}
       />
       <PlayerSettingItems
         setCurrentSelectOption={setCurrentSelectOption}
