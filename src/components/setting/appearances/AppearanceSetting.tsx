@@ -36,24 +36,28 @@ export default function AppearanceSettings({
           settingName: 'hideCoverInMobile',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'trackCoverArtCard',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'wavyProgressBar',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'accentColor',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <SelectDarkModeButton />
       <NoWeebButton />
@@ -63,18 +67,21 @@ export default function AppearanceSettings({
           settingName: 'alwaysShowBottomTab',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'nativeBottomTab',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'artworkCarousel',
           settingCategory: 'GeneralSettings',
         }}
+        delayedLoading={false}
       />
       {isAndroid && (
         <RenderSetting
@@ -82,6 +89,7 @@ export default function AppearanceSettings({
             settingName: 'md3slider',
             settingCategory: 'AppearanceSettings',
           }}
+          delayedLoading={false}
         />
       )}
       <CropArtworkButton
