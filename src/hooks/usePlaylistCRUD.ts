@@ -4,7 +4,7 @@ import { removeSongBiliShazamed } from '../objects/Song';
 import { refreshMetadata } from '../utils/mediafetch/resolveURL';
 import playlistAnalyze from '../utils/Analytics';
 import { shazamOnSonglist } from '../utils/shazam/shazam';
-import { syncFavlist } from '@utils/Bilibili/bilifavOperate';
+import { syncFavlist } from '@utils/bilibili/bilifavOperate';
 import { updateSubscribeFavList } from '../utils/BiliSubscribe';
 import { sortPlaylist as _sortPlaylist } from '../utils/playlistOperations';
 import { SortOptions } from '../enums/Playlist';

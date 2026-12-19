@@ -18,7 +18,7 @@ import SearchMenu from './SearchMenu';
 import logger from '@utils/Logger';
 import { getIcon } from './Icons';
 import AutoComplete from '@components/commonui/AutoComplete';
-import BiliKwSuggest from '@utils/Bilibili/BiliKwSuggest';
+import BiliKwSuggest from '@utils/bilibili/biliKwSuggest';
 import { SearchOptions } from '@enums/Storage';
 import { isAndroid } from '@utils/RNUtils';
 import useNavigation from '@hooks/useNavigation';

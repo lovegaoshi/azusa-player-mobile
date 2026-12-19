@@ -1,8 +1,8 @@
-import { getBiliJct } from '@utils/Bilibili/biliCookies';
+import { getBiliJct } from '@utils/bilibili/biliCookies';
 import bfetch from '@utils/BiliFetch';
 import { logger } from '@utils/Logger';
 import { throttler } from '@utils/throttle';
-import { bv2av as BVIDtoAID } from '@utils/Bilibili/bv2av';
+import { bv2av as BVIDtoAID } from '@utils/bilibili/bv2av';
 
 const BILI_LIKE_API = 'https://api.bilibili.com/x/web-interface/archive/like';
 const BILI_TRIP_API =

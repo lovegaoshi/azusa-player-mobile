@@ -2,7 +2,7 @@
 
 import { logger } from '../Logger';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
-import { cookieHeader } from '@utils/Bilibili/biliCookies';
+import { cookieHeader } from '@utils/bilibili/biliCookies';
 import { Source } from '@enums/MediaFetch';
 import SongTS from '@objects/Song';
 

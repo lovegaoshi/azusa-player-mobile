@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Button } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 
-import { getBiliFavlist, GetFavlistRes } from '@utils/Bilibili/bilifavOperate';
+import { getBiliFavlist, GetFavlistRes } from '@utils/bilibili/bilifavOperate';
 import GenericCheckDialog from '../../dialogs/GenericCheckDialog';
 import bilifavlistFetch from '@utils/mediafetch/bilifavlist';
 import { dummyPlaylist } from '@objects/Playlist';

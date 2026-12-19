@@ -14,7 +14,7 @@ import axios from 'axios';
 // eslint-disable-next-line import/no-unresolved
 import { PERSONAL_CLOUD_SECRET } from '@env';
 
-import getBiliUser from '@utils/Bilibili/BiliUser';
+import getBiliUser from '@utils/bilibili/biliUser';
 import { logger } from '@utils/Logger';
 
 /**

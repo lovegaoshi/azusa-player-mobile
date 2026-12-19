@@ -6,7 +6,7 @@ import { Purchases as PurchasesWeb } from '@revenuecat/purchases-js';
 import { Linking } from 'react-native';
 
 import { isAndroid } from '@utils/RNUtils';
-import { getUser, getHasGuard } from '@utils/Bilibili/BiliUser';
+import { getUser, getHasGuard } from '@utils/bilibili/biliUser';
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE, REVENUECAT_GOOGLE, REVENUECAT_STRIPE } from '@env';
 import logger from '@utils/Logger';

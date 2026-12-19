@@ -11,7 +11,7 @@
 import { logger } from '../Logger';
 import { fetchAwaitBiliPaginatedAPI } from './paginatedbili';
 import { awaitLimiter } from './throttle';
-import { getDm } from '../Bilibili/bilidm';
+import { getDm } from '../bilibili/bilidm';
 // import { getWebid } from '../Bilibili/biliWebid';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { timestampToSeconds, appendURLSearchParam } from '../Utils';
