@@ -16,7 +16,7 @@ import TrackPlayer from 'react-native-track-player';
 import LottieView from 'lottie-react-native';
 
 import { TPSeek } from '@stores/RNObserverStore';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { NativeText as Text } from '@components/commonui/ScaledText';
 
 // Hold-to-seek zones on the left/right thirds of the expanded artwork.

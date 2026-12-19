@@ -9,7 +9,7 @@ import {
   sendBVTriple,
 } from '@utils/network/like/bilibili';
 import { useNoxSetting } from '@stores/useApp';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { useTrackStore } from '@hooks/useActiveTrack';
 
 enum THUMBUPSTATUS {

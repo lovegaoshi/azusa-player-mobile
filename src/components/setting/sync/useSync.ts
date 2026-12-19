@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import {
   importPlayerContentRaw,
   initPlayerObject,

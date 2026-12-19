@@ -1,4 +1,4 @@
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 /**
  * a simple personal cloud built with fastAPI. uses the current bili user

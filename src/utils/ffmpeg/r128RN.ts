@@ -2,7 +2,7 @@ import TrackPlayer from 'react-native-track-player';
 
 import { setR128Gain as setR128GainSQL } from '@utils/db/sqlStorage';
 import { getR128Gain } from '@utils/db/sqlAPI';
-import logger from '../Logger';
+import logger from '../logger';
 import { r128gain, setR128Gain } from './ffmpeg';
 
 export const getR128GainAsync = async (song?: NoxMedia.Song) => {

@@ -3,7 +3,7 @@ import { get_playlist_tracks_only } from 'libmuse';
 
 import { fetchAudioInfo } from '@utils/mediafetch/ytbvideo';
 import SongTS from '@objects/Song';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { Source } from '@enums/MediaFetch';
 import { musePlaylistItemToNoxSong } from './ytbSearch.muse';
 import { getOriginORL, timestampToSeconds } from '../utils';

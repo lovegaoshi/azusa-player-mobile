@@ -4,7 +4,7 @@ import { View, StyleSheet } from 'react-native';
 import { IconButton } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { exportPlayerContent } from '@utils/ChromeStorageAPI';
 import useSnack from '@stores/useSnack';
 import keepAwake from '@utils/keepAwake';

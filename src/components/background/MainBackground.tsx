@@ -7,7 +7,7 @@ import { useEventListener } from 'expo';
 
 import { useNoxSetting } from '@stores/useApp';
 import { customReqHeader } from '@utils/BiliFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { useIsLandscape } from '@hooks/useOrientation';
 import resolveBackgroundImage, {
   RESOLVE_TYPE,

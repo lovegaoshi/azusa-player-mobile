@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logStore, LOGLEVEL } from '@utils/Logger';
+import { logStore, LOGLEVEL } from 'utils/logger';
 import SettingListItem from '../helpers/SettingListItem';
 import { SelectSettingEntry } from '../helpers/SettingEntry';
 import { SelectDialogChildren } from '../SelectDialogWrapper';

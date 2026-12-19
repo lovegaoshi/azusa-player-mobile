@@ -8,7 +8,7 @@ import TrackPlayer, {
 import { useNoxSetting } from '@stores/useApp';
 import { performSkipToNext, prepareSkipToNext } from '@hooks/useTPControls';
 import { saveLastPlayDuration } from '@utils/ChromeStorage';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import appStore, { setCurrentPlaying, setCrossfaded } from '@stores/appStore';
 import noxPlayingList, { playNextIndex } from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';

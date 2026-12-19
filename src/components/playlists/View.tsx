@@ -11,7 +11,7 @@ import RectButton from '@components/commonui/RectButton';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { useNoxSetting } from '@stores/useApp';
 import { NoxRoutes } from '@enums/Routes';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import Playlists from './Playlists';
 import { BottomTabRouteIcons as RouteIcons } from '@enums/BottomTab';
 import useNavigation from '@hooks/useNavigation';

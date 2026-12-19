@@ -1,4 +1,4 @@
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 /**
  * pings github to get the latest APM release, dev version and apk url

@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-import logger from '../Logger';
+import logger from '../logger';
 import kugouLrcFetch from './kugou';
 import qqLrcFetch from './qq';
 import qqQrcFetch from './qqqrc';

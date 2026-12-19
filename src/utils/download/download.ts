@@ -2,7 +2,7 @@ import RNFetchBlob from 'react-native-blob-util';
 import { PermissionsAndroid } from 'react-native';
 
 import { resolveCachedPath } from '../RNTPUtils';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { ffmpegToMP3 } from '../ffmpeg/ffmpeg';
 import { displayDLComplete, displayDLProgress } from './notification';
 import { getSongDownloadPath } from '@utils/db/sqlAPI';

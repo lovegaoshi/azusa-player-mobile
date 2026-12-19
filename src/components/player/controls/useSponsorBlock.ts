@@ -5,7 +5,7 @@ import useSnack from '@stores/useSnack';
 import { ActionType, SponsorBlockBili } from '@utils/sponsorblock/Constants';
 import useNoxSetting from '@stores/useApp';
 import { getSponsorBlock } from '@utils/sponsorblock/parser';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 interface SponsorBlockState {
   songid: string;

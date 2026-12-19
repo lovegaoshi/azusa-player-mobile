@@ -1,4 +1,4 @@
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { bvFetch } from './bilivideo';
 import biliaudioFetch from './biliaudio';
 

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import { Source } from '@enums/MediaFetch';
 import SongTS from '@objects/Song';

@@ -1,6 +1,6 @@
 import TrackPlayer from 'react-native-track-player';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { readTxtFile, writeTxtFile } from '@utils/fs';
 import useLyric from './useLyric';
 import { LrcSource } from '@enums/LyricFetch';

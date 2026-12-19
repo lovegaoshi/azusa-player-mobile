@@ -1,6 +1,6 @@
 import { fetchPlayUrlPromise } from './mediafetch/resolveURL';
 import { customReqHeader, DEFAULT_UA } from './BiliFetch';
-import { logger } from './Logger';
+import { logger } from './logger';
 import NoxCache from './Cache';
 import { useNoxSetting } from '@stores/useApp';
 import { cacheResolvedURL } from '@stores/appStore';

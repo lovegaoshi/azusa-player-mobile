@@ -3,7 +3,7 @@ import { biliNFTVideoFetch, biliNFTRedeemFetch } from './biliNFTNew';
 import { biliNFTVideoFetch as biliNFTVideoFetchOld } from './biliNFT';
 import { biliGarbHeadVideoFetch } from './biliGarb';
 import { cacheWrapper } from '@utils/Cache';
-import logger from '../Logger';
+import logger from '../logger';
 import { isIOS } from '@utils/RNUtils';
 
 export enum RESOLVE_TYPE {

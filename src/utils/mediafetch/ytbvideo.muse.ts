@@ -3,7 +3,7 @@ import last from 'lodash/last';
 
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 export const resolveURL = async (song: NoxMedia.Song) => {
   logger.debug(`[ytb.muse] fetch YTB playURL promise:${song.bvid}`);

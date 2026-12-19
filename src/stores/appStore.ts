@@ -4,7 +4,7 @@ import { createStore } from 'zustand/vanilla';
 import { UpdateOptions } from 'react-native-track-player';
 
 import { getFadeInterval } from '@utils/ChromeStorage';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import noxCache from '@utils/Cache';
 
 interface AppStore {

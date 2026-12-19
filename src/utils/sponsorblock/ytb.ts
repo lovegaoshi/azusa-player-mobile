@@ -1,5 +1,5 @@
 import bfetch from '@utils/BiliFetch';
-import logger from '../Logger';
+import logger from '../logger';
 import { SponsorBlockBili } from './Constants';
 
 // https://wiki.sponsor.ajay.app/w/API_Docs

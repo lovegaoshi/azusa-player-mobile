@@ -8,7 +8,7 @@ import TrackPlayer, {
   AndroidOptions,
 } from 'react-native-track-player';
 
-import { logger } from './Logger';
+import { logger } from './logger';
 import appStore, {
   addDownloadPromise,
   resetResolvedURL,

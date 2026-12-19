@@ -4,7 +4,7 @@ import i18n from 'i18next';
 
 import { useNoxSetting } from '@stores/useApp';
 import { randomChoice } from '../utils/utils';
-import logger from '../utils/Logger';
+import logger from '../utils/logger';
 import {
   clearPlaylistUninterrupted,
   playSongUninterrupted,

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import QRCode from '@components/commonui/StyledQRCode';
 import { useNoxSetting } from '@stores/useApp';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import GenericInputDialog from '../../dialogs/GenericInputDialog';
 import BiliSelectFavButtton from './BiliSelectFavButtton';
 import { BiliLogin } from './useBiliLoginApp';

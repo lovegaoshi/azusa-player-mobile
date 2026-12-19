@@ -6,7 +6,7 @@ import {
 
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import ytClient, { ytwebClient } from '@utils/mediafetch/ytbi';
 import { isIOS } from '@utils/RNUtils';
 // import { getPoT } from '@utils/mediafetch/ytpot';

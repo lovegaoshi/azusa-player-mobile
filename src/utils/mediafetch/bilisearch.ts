@@ -1,4 +1,4 @@
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import bfetch from '../BiliFetch';
 import { getBiliCookie, BILICOOKIES } from '@utils/bilibili/biliCookies';

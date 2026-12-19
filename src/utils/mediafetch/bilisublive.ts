@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 import SongTS from '@objects/Song';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { Source } from '@enums/MediaFetch';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import { biliApiLimiter } from './throttle';

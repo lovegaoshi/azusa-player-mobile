@@ -9,7 +9,7 @@ import { isAndroid } from '@utils/RNUtils';
 import { getUser, getHasGuard } from '@utils/bilibili/biliUser';
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE, REVENUECAT_GOOGLE, REVENUECAT_STRIPE } from '@env';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 const VIPKey = 'APMVIP';
 const VIPId = 'apm-pro';

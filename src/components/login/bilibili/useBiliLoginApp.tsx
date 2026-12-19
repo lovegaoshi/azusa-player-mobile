@@ -4,7 +4,7 @@ import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useTranslation } from 'react-i18next';
 import md5 from 'md5';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import useSnack from '@stores/useSnack';
 import bfetch, { parseBodyParams } from '@utils/BiliFetch';
 import { addCookie } from '@utils/ChromeStorage';

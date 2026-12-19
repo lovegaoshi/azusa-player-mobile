@@ -4,7 +4,7 @@
 
 import { create } from 'zustand';
 
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 interface TimerStore {
   minutes: number;

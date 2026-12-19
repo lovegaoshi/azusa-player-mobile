@@ -11,7 +11,7 @@ import {
 import { ytwebClient } from '@utils/mediafetch/ytbi';
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { fetchYtbiPlaylist } from '@utils/mediafetch/ytbPlaylist.ytbi';
 
 interface YTMExplore {

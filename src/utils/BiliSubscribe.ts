@@ -1,7 +1,7 @@
 import { searchBiliURLs } from './BiliSearch';
 import { PlaylistTypes } from '../enums/Playlist';
 import { parseSongName } from '@stores/regexStore';
-import logger from './Logger';
+import logger from './logger';
 
 interface Props {
   playlist: NoxMedia.Playlist;

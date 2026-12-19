@@ -33,7 +33,7 @@ import biliFavColleFetch from './mediafetch/biliFavColle';
 import alistFetch from './mediafetch/alist';
 import acfunFetch from './mediafetch/acfunvideo';
 import biliListFetch from './mediafetch/bililist';
-import { logger } from './Logger';
+import { logger } from './logger';
 import { useNoxSetting } from '@stores/useApp';
 
 /**

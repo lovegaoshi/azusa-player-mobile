@@ -2,7 +2,7 @@
 
 import { biliApiLimiter } from './throttle';
 import { shazamOnSonglist } from '../shazam/shazam';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { wbiQuery } from '@stores/wbi';
 import { fetchBVIDRaw } from '@utils/mediafetch/biliVideoInfo';
 import { fetchCID } from './biliCID';

@@ -5,7 +5,7 @@ import biliBangumiFetch from './biliBangumi';
 import localFetch from '@utils/mediafetch/local';
 import alistFetch from './alist';
 import headRequestFetch from './headRequest';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { regexMatchOperations } from '../utils';
 import bilivideoFetch, {
   fetchVideoPlayUrlPromise as fetchBiliUrlPromise,

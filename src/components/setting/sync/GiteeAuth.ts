@@ -1,6 +1,6 @@
 // eslint-disable-next-line import/no-unresolved
 import { GITEE_KEY, GITEE_SECRET } from '@env';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import GenericSyncButton from './GenericSyncButton';
 import { checkAuthentication, noxBackup, noxRestore } from '@utils/sync/Gitee';
 import authorize, { RedirectUrl } from './ExpoAuth';

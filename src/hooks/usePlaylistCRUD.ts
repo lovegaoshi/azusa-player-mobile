@@ -1,5 +1,5 @@
 import { useNoxSetting } from '@stores/useApp';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { removeSongBiliShazamed } from '../objects/Song';
 import { refreshMetadata } from '../utils/mediafetch/resolveURL';
 import playlistAnalyze from '../utils/playlistAnalytics';

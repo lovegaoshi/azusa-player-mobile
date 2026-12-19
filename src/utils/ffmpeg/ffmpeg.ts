@@ -5,7 +5,7 @@ import TrackPlayer from 'react-native-track-player';
 
 import NativeNoxModule from '@specs/NativeNoxModule';
 
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { r128gain2Volume, getExt } from '../utils';
 import { singleLimiter } from '../mediafetch/throttle';
 import { validateFile } from '../RNUtils';

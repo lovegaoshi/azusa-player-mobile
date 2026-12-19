@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import i18n from 'i18next';
 
-import { getLog, resetLog } from '@utils/Logger';
+import { getLog, resetLog } from 'utils/logger';
 
 export default function log(logs = getLog()) {
   Alert.alert(

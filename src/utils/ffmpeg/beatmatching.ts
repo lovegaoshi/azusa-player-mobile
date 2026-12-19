@@ -1,6 +1,6 @@
 import { getSongBeat, getSongEnergy } from '../db/sqlAPI';
 import { setSongBeat } from '../db/sqlStorage';
-import logger from '../Logger';
+import logger from '../logger';
 import NativeNoxModule from '@specs/NativeNoxModule';
 import { isAndroid } from '../RNUtils';
 

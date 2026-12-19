@@ -15,7 +15,7 @@ import axios from 'axios';
 import { PERSONAL_CLOUD_SECRET } from '@env';
 
 import getBiliUser from '@utils/bilibili/biliUser';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 /**
  * a simple personal cloud built with fastAPI. uses the current bili user

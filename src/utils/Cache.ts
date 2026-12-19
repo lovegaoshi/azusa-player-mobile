@@ -7,7 +7,7 @@ import { ffmpegToMP3, probeMetadata } from './ffmpeg/ffmpeg';
 import { addDownloadProgress, setFetchProgress } from '@stores/appStore';
 import { useNoxSetting } from '@stores/useApp';
 import { getCachedMediaMapping, saveCachedMediaMapping } from './ChromeStorage';
-import { logger } from './Logger';
+import { logger } from './logger';
 import { customReqHeader } from './BiliFetch';
 import { Source } from '@enums/MediaFetch';
 import { validateFile, isIOS } from './RNUtils';

@@ -5,7 +5,7 @@ import TrackPlayer, { RepeatMode } from 'react-native-track-player';
 import { clearPlaylistUninterrupted } from '@utils/RNTPUtils';
 import { NoxRepeatMode } from '../enums/RepeatMode';
 import { savePlayMode } from '@utils/ChromeStorage';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { shuffle } from '@utils/shuffle';
 
 interface NoxPlaylistStore {

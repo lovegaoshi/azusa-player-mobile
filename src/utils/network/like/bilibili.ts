@@ -1,6 +1,6 @@
 import { getBiliJct } from '@utils/bilibili/biliCookies';
 import bfetch from '@utils/BiliFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { throttler } from '@utils/throttle';
 import { bv2av as BVIDtoAID } from '@utils/bilibili/bv2av';
 

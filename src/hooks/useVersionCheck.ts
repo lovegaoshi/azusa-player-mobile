@@ -6,7 +6,7 @@ import { APPSTORE } from '@env';
 import { useNoxSetting } from '@stores/useApp';
 import useAlert from '../components/dialogs/useAlert';
 import { Versions } from '../enums/Version';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import useInstallAPK from './useInstallAPK';
 import useSnack, { InfiniteDuration } from '../stores/useSnack';
 import { isAndroid } from '@utils/RNUtils';

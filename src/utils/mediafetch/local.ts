@@ -12,7 +12,7 @@
 import { cacheAlbumArt } from '@utils/ffmpeg/ffmpeg';
 import { Source } from '@enums/MediaFetch';
 import SongTS from '@objects/Song';
-import logger from '../Logger';
+import logger from '../logger';
 import { isAndroid } from '@utils/RNUtils';
 import NativeNoxModule from '@specs/NativeNoxModule';
 

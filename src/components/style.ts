@@ -5,7 +5,7 @@ import { colord } from 'colord';
 import NoxTheme from './styles/NoxTheme';
 import AzusaTheme from './styles/AzusaTheme';
 import { randomChoice } from 'utils/utils';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { isIOS } from '@utils/RNUtils';
 
 export const createStyle = (

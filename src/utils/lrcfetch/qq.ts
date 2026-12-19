@@ -2,7 +2,7 @@ import { decode } from 'he';
 import i18n from 'i18next';
 
 import bfetch from '@utils/BiliFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { LrcSource } from '@enums/LyricFetch';
 
 /**

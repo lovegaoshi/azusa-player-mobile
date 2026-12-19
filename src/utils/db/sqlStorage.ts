@@ -13,7 +13,7 @@ import songBeatTable from '@utils/db/schema/songBeatTable';
 import songDLTable from '@utils/db/schema/songDLTable';
 import db from '@utils/db/sql';
 import { getPlaybackCountAPI, getPlaybackCountsAPI } from '@utils/db/sqlAPI';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { chunkArray } from 'utils/utils';
 
 interface PlaybackCount {

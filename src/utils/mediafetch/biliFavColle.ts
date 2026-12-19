@@ -9,7 +9,7 @@
  * steps to refactor:
  * each site needs a fetch to parse regex extracted, a videoinfo fetcher and a song fetcher.
  */
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 

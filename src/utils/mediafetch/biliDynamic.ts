@@ -1,4 +1,4 @@
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import SongTS from '@objects/Song';
 import bfetch from '@utils/BiliFetch';
 import { BiliMusicTid, Source } from '@enums/MediaFetch';

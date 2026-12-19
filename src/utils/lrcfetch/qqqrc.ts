@@ -2,7 +2,7 @@
 
 import bfetch from '@utils/BiliFetch';
 import { LrcSource } from '@enums/LyricFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { decodeQrc } from './qrcdecoder';
 
 const SearchSongAPI = 'https://u.y.qq.com/cgi-bin/musicu.fcg';

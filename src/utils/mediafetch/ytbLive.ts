@@ -1,5 +1,5 @@
 import ytbVideoFetch from '@utils/mediafetch/ytbvideo';
-import logger from '../Logger';
+import logger from '../logger';
 
 const regexFetch = async ({
   reExtracted,

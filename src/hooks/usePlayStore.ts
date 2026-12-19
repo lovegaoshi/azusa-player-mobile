@@ -7,7 +7,7 @@ import i18n from 'i18next';
 
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE } from '@env';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { isAndroid } from '@utils/RNUtils';
 
 const ID = 'APM-inapp-update-notification';

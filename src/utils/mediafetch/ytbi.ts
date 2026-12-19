@@ -8,7 +8,7 @@ import { getSecure as getItem } from '@utils/ChromeStorageAPI';
 import { timeFunction } from '../utils';
 import MMKV, { GHCacher } from '../fakeMMKV';
 import { StorageKeys } from '@enums/Storage';
-import logger from '../Logger';
+import logger from '../logger';
 
 Platform.shim.eval = async (
   data: Types.BuildScriptResult,

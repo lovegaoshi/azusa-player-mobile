@@ -15,7 +15,7 @@ import { useNoxSetting } from '@stores/useApp';
 import usePlayback from '@hooks/usePlayback';
 import useBiliSearch from '@hooks/useBiliSearch';
 import SearchMenu from './SearchMenu';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { getIcon } from './Icons';
 import AutoComplete from '@components/commonui/AutoComplete';
 import BiliKwSuggest from '@utils/bilibili/biliKwSuggest';

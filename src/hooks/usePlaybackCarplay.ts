@@ -12,7 +12,7 @@ import { PlaylistMediaID } from '@enums/Playlist';
 import usePlayback from './usePlayback';
 import { cycleThroughPlaymodeIOS as cyclePlaymode } from '@stores/playingList';
 import { isIOS } from '@utils/RNUtils';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { useNoxSetting } from '@stores/useApp';
 import { playFromMediaId as playFromMediaIdNoHook } from './usePlayback.migrate';
 

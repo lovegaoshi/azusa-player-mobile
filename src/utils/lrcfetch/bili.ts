@@ -1,7 +1,7 @@
 import { wbiQuery } from '@stores/wbi';
 import bfetch from '@utils/BiliFetch';
 import { LrcSource } from '@enums/LyricFetch';
-import logger from '../Logger';
+import logger from '../logger';
 import { cookieHeader } from '@utils/bilibili/biliCookies';
 import { seconds2MMSS } from 'utils/utils';
 import { Source } from '@enums/MediaFetch';

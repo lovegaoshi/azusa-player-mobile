@@ -1,5 +1,5 @@
 import { getAlistCred } from '../alist/storage';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { humanishApiLimiter, singleLimiter } from './throttle';
 import bfetch from '@utils/BiliFetch';
 import SongTS, { DEFAULT_NULL_URL } from '@objects/Song';

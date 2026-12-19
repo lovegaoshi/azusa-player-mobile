@@ -10,7 +10,7 @@
  */
 
 import SongTS from '@objects/Song';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import bfetch from '@utils/BiliFetch';
 import { Source } from '@enums/MediaFetch';
 

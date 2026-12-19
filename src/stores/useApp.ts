@@ -16,7 +16,7 @@ import createAPMPlayback, { APMPlaybackStore } from './useAPMPlayback';
 import { initMFsdk } from '@utils/mfsdk';
 import smarterShuffle from '../utils/shuffle';
 import { PlaylistTypes } from '@enums/Playlist';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 interface NoxSetting
   extends APMUIStore, UIStore, PlaylistsStore, MFsdkStore, APMPlaybackStore {
