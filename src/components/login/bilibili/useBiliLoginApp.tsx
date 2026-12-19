@@ -8,7 +8,7 @@ import { logger } from '@utils/Logger';
 import useSnack from '@stores/useSnack';
 import bfetch, { parseBodyParams } from '@utils/BiliFetch';
 import { addCookie } from '@utils/ChromeStorage';
-import { getLoginStatus } from '@utils/Login';
+import { getLoginStatus } from './util';
 import { QRCodeReq, LoginInfo } from './useBiliLogin';
 import { throttler } from '@utils/throttle';
 

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@utils/Logger';
 import bfetch from '@utils/BiliFetch';
 import { addCookie } from '@utils/ChromeStorage';
-import { getLoginStatus } from '@utils/Login';
+import { getLoginStatus } from './util';
 import { throttler } from '@utils/throttle';
 import useSnack from '@stores/useSnack';
 

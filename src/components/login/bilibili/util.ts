@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import bfetch from '@utils/BiliFetch';
-import { logger } from './Logger';
+import { logger } from '@utils/Logger';
 
 export interface LoginInfo {
   name: string;
