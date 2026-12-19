@@ -88,10 +88,10 @@ const MainBackground = () => {
           !player.playing && player.play();
         }, 100);
         setTimeout(() => {
-          !player.playing && player.play();
+          !player.playing && prepareBackground();
         }, 1000);
         setTimeout(() => {
-          !player.playing && player.play();
+          !player.playing && prepareBackground();
         }, 3000);
         primeVideoPosition();
       } catch (e) {
