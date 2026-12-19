@@ -1,5 +1,5 @@
 import bfetch from '@utils/BiliFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 const BILI_RELATED_API =
   'https://api.bilibili.com/x/web-interface/archive/related?bvid={bvid}';

@@ -1,7 +1,7 @@
 interface BaseSettingEntry<T> {
-  options: T[];
-  renderOption: (option: T, index: number) => string;
-  title: string;
+  options?: T[];
+  renderOption?: (option: T, index: number) => string;
+  title?: string;
 }
 
 export interface SelectSettingEntry<T> extends BaseSettingEntry<T> {

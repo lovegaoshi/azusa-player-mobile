@@ -2,9 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNoxSetting } from '@stores/useApp';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import SearchBar from '@components/commonui/SearchBar';
-import { getUniqObjects } from '@utils/Utils';
+import { getUniqObjects } from 'utils/utils';
 
 interface Props {
   getThemeID: (skin: NoxTheme.Style) => string;

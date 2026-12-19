@@ -11,8 +11,8 @@
  */
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
-import { i0hdslbHTTPResolve } from '../Utils';
-import { logger } from '@utils/Logger';
+import { i0hdslbHTTPResolve } from '../utils';
+import { logger } from 'utils/logger';
 import { shazamOnSonglist } from '../shazam/shazam';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import { getBiliUser } from './biliuser';

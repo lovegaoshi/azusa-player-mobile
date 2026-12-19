@@ -7,7 +7,7 @@ import { styles } from '@components/style';
 
 export interface SelectDialogChildren<T> {
   setCurrentSelectOption: React.Dispatch<
-    React.SetStateAction<SelectSettingEntry<T> | undefined>
+    React.SetStateAction<SelectSettingEntry<T>>
   >;
   setSelectVisible: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -16,9 +16,14 @@ interface Props<T> {
   Children: (p: SelectDialogChildren<T>) => React.JSX.Element;
 }
 export default function SelectDialog<T>({ Children }: Props<T>) {
-  const [currentSelectOption, setCurrentSelectOption] =
-    React.useState<SelectSettingEntry<T>>();
   const [selectVisible, setSelectVisible] = React.useState(false);
+  const [currentSelectOption, setCurrentSelectOption] = React.useState<
+    SelectSettingEntry<T>
+  >({
+    onClose: () => setSelectVisible(false),
+    defaultIndex: 0,
+    onSubmit: () => setSelectVisible(false),
+  });
 
   return (
     <View style={styles.flex}>

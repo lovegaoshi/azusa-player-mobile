@@ -4,7 +4,7 @@ import {
   YTMChartMediaID,
 } from '@enums/Playlist';
 import { isAndroid } from '@utils/RNUtils';
-import logger from '../Logger';
+import logger from '../logger';
 import { fetchYtbiPlaylist } from '@utils/mediafetch/ytbPlaylist.ytbi';
 import { dummyPlaylistList } from '@objects/Playlist';
 import useNoxMobile from '@stores/useMobile';

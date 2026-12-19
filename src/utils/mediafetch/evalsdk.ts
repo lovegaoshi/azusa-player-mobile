@@ -7,7 +7,7 @@ import * as cheerio from 'cheerio';
 import CookieManager from '@preeternal/react-native-cookie-manager';
 import he from 'he';
 import { URL } from 'react-native-url-polyfill';
-import logger from '../Logger';
+import logger from '../logger';
 
 const Qualities = ['super', 'high', 'standard', 'low'];
 

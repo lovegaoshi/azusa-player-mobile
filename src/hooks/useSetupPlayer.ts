@@ -16,7 +16,7 @@ import useActiveTrack, { useTrackStore } from './useActiveTrack';
 import migrations from '../../drizzle/migrations';
 import APMMigration from '../utils/db/migration';
 import sqldb from '../utils/db/sql';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { TPPlay } from '@stores/RNObserverStore';
 import NativeNoxModule from '@specs/NativeNoxModule';
 import { setupCarplayTemplate } from './usePlaybackCarplay';

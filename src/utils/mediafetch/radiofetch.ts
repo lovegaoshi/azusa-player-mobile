@@ -1,5 +1,5 @@
 import { Source } from '@enums/MediaFetch';
-import logger from '../Logger';
+import logger from '../logger';
 
 export default function radioFetch(song?: NoxMedia.Song) {
   if (!song) return;

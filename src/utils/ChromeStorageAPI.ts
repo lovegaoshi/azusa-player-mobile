@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { v4 as uuidv4 } from 'uuid';
 import { deflateAsync } from '@strawberrytech/react-native-nitro-zlib';
 
-import { chunkArray, arrayToObject } from './Utils';
+import { chunkArray, arrayToObject } from './utils';
 import { StorageKeys, StoragePlaceholders } from '@enums/Storage';
 import { AppID } from '@objects/Storage';
 import AdaptiveTheme from '../components/styles/SolidTheme';

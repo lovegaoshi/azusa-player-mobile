@@ -1,6 +1,6 @@
 import { getABRepeatRaw } from '../db/sqlAPI';
 import { setABRepeat as setABRepeatSQL } from '../db/sqlStorage';
-import logger from '../Logger';
+import logger from '../logger';
 import { probeLoudness } from './ffmpeg';
 import { useNoxSetting } from '@stores/useApp';
 

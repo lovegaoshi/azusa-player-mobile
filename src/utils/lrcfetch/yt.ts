@@ -2,7 +2,7 @@ import { ClientType } from 'youtubei.js';
 import i18n from 'i18next';
 
 import { LrcSource } from '@enums/LyricFetch';
-import logger from '../Logger';
+import logger from '../logger';
 import { Source } from '@enums/MediaFetch';
 import { ytwebClient } from '@utils/mediafetch/ytbi';
 import bfetch from '@utils/BiliFetch';

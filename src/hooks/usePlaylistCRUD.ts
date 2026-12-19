@@ -1,14 +1,14 @@
 import { useNoxSetting } from '@stores/useApp';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { removeSongBiliShazamed } from '../objects/Song';
 import { refreshMetadata } from '../utils/mediafetch/resolveURL';
-import playlistAnalyze from '../utils/Analytics';
+import playlistAnalyze from '../utils/playlistAnalytics';
 import { shazamOnSonglist } from '../utils/shazam/shazam';
-import { syncFavlist } from '@utils/Bilibili/bilifavOperate';
+import { syncFavlist } from '@utils/bilibili/bilifavOperate';
 import { updateSubscribeFavList } from '../utils/BiliSubscribe';
 import { sortPlaylist as _sortPlaylist } from '../utils/playlistOperations';
 import { SortOptions } from '../enums/Playlist';
-import { resolveUrl } from '@utils/SongOperations';
+import { resolveUrl } from 'utils/songOperations';
 
 export interface IRSSUpdate {
   subscribeUrls?: string[];

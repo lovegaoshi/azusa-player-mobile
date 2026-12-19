@@ -1,4 +1,4 @@
-import logger from '../Logger';
+import logger from '../logger';
 import { fetchYtbiPlaylist } from './ytbPlaylist.ytbi';
 import { fetchYTPlaylist as fetchYTWebPlaylist } from './ytbPlaylist.muse';
 

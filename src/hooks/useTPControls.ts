@@ -9,7 +9,7 @@ import noxPlayingList, {
 import { NoxRepeatMode } from '@enums/RepeatMode';
 import { songlistToTracklist } from '@utils/RNTPUtils';
 import appStore from '@stores/appStore';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { increasePlaybackCount, setResumePlayback } from '@utils/db/sqlStorage';
 import getBiliSuggest from '@utils/mediafetch/suggestfetch';
 import smarterShuffle from '@utils/shuffle';

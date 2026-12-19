@@ -2,7 +2,7 @@ import { Dropbox as _Dropbox } from 'dropbox';
 
 // eslint-disable-next-line import/no-unresolved
 import { DROPBOX_KEY, DROPBOX_SECRET } from '@env';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import GenericSyncButton from './GenericSyncButton';
 import {
   checkAuthentication,

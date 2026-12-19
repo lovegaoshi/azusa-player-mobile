@@ -8,7 +8,7 @@ import {
 
 import { ArtistFetch } from './biliartist';
 import { fetchPlaylist } from '../mediafetch/ytbPlaylist.ytbi';
-import logger from '../Logger';
+import logger from '../logger';
 import { parseContent } from '@stores/explore/ytmHome.ytbi';
 
 export default async (channelID: string): Promise<ArtistFetch> => {

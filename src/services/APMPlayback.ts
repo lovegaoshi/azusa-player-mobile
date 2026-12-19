@@ -8,7 +8,7 @@ import TrackPlayer, {
 import { useNoxSetting } from '@stores/useApp';
 import { performSkipToNext, prepareSkipToNext } from '@hooks/useTPControls';
 import { saveLastPlayDuration } from '@utils/ChromeStorage';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import appStore, { setCurrentPlaying, setCrossfaded } from '@stores/appStore';
 import noxPlayingList, { playNextIndex } from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';
@@ -18,7 +18,7 @@ import {
   getSongBeat,
 } from '@utils/db/sqlAPI';
 import { planBeatCrossfade } from '@utils/ffmpeg/beatmatching';
-import { execWhenTrue, r128gain2Volume } from '@utils/Utils';
+import { execWhenTrue, r128gain2Volume } from 'utils/utils';
 import { getNextSong } from '@utils/RNTPUtils';
 import { TPSeek } from '@stores/RNObserverStore';
 import { setResumePlayback } from '@utils/db/sqlStorage';

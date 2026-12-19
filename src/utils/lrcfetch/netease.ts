@@ -4,7 +4,7 @@ import { createStore } from 'zustand/vanilla';
 
 import bfetch from '@utils/BiliFetch';
 import { LrcSource } from '@enums/LyricFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { getLyric } from './neteaseEapi';
 
 // 绑定手机后，可进行下一步操作哦

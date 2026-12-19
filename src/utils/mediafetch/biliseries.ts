@@ -9,7 +9,7 @@
  * each site needs a fetch to parse regex extracted, a videoinfo fetcher and a song fetcher.
  */
 
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { bvFetch } from './bilivideo';
 import bfetch from '@utils/BiliFetch';
 

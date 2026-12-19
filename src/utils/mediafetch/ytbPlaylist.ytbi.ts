@@ -9,7 +9,7 @@ import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
 import { ytwebClient } from '@utils/mediafetch/ytbi';
 import { fetchYtbiPlaylist as fetchYtmPlaylist } from './ytmPlaylist.ytbi';
-import { getOriginORL, timestampToSeconds } from '../Utils';
+import { getOriginORL, timestampToSeconds } from '../utils';
 
 export const ytbiPlaylistItemToNoxSong = (
   val: LockupView,

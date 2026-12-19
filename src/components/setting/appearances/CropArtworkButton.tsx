@@ -10,7 +10,7 @@ const CropArtworkOptions: [0, 1, 2] = [0, 1, 2];
 export default function CropArtworkButton({
   setCurrentSelectOption,
   setSelectVisible,
-}: SelectDialogChildren<any>) {
+}: SelectDialogChildren<number>) {
   const playerSetting = useNoxSetting(state => state.playerSetting);
   const setPlayerSetting = useNoxSetting(state => state.setPlayerSetting);
   const { t } = useTranslation();

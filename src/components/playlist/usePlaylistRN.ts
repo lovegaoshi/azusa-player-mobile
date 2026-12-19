@@ -12,7 +12,7 @@ import { PlaylistTypes, SearchRegex } from '@enums/Playlist';
 import usePlaylist, { UsePlaylist } from '@hooks/usePlaylist';
 import noxCache, { noxCacheKey } from '@utils/Cache';
 import { reParseSearch as reParseSearchRaw } from '@utils/re';
-import { syncFavlist } from '@utils/Bilibili/bilifavOperate';
+import { syncFavlist } from '@utils/bilibili/bilifavOperate';
 import usePlayback from '@hooks/usePlayback';
 import useTPControls from '@hooks/useTPControls';
 import useSnack from '@stores/useSnack';
@@ -20,7 +20,7 @@ import {
   clearPlaylistUninterrupted,
   cycleThroughPlaymode,
 } from '@utils/RNTPUtils';
-import { execWhenTrue } from '@utils/Utils';
+import { execWhenTrue } from 'utils/utils';
 import playlistStore, { initializePlaybackMode } from '@stores/playingList';
 import { TPPlay } from '@stores/RNObserverStore';
 

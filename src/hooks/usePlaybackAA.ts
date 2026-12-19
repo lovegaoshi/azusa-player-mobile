@@ -6,7 +6,7 @@ import { useNoxSetting } from '@stores/useApp';
 import { IntentData } from '@enums/Intent';
 import usePlaybackCarplay from './usePlaybackCarplay';
 import { buildBrowseTree } from '@utils/automotive/androidAuto';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 export const useAndroidAuto = () => {
   const playlists = useNoxSetting(state => state.playlists);

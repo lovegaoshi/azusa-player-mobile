@@ -4,7 +4,7 @@ import { Button, Dialog, TextInput } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { FlashList } from '@shopify/flash-list';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import useDialogBackHandler from '@hooks/useDialogBackHandler';
 
 interface Props {

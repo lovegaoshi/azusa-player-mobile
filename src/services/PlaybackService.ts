@@ -6,9 +6,9 @@ import TrackPlayer, {
 import { DeviceEventEmitter } from 'react-native';
 
 import { NULL_TRACK } from '../objects/Song';
-import { parseSongR128gain, resolveUrl } from '../utils/SongOperations';
+import { parseSongR128gain, resolveUrl } from '../utils/songOperations';
 import { initBiliHeartbeat } from '../utils/network/like/bilibili';
-import { logger } from '../utils/Logger';
+import { logger } from '../utils/logger';
 import noxPlayingList, { getNextSong } from '../stores/playingList';
 import { NoxRepeatMode } from '../enums/RepeatMode';
 import appStore, { resetResolvedURL, setCrossfaded } from '@stores/appStore';

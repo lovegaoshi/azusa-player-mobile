@@ -22,7 +22,7 @@ import usePlaylistBrowseTree from '@hooks/usePlaylistBrowseTree';
 import useNavigation from '@hooks/useNavigation';
 import { useIsLandscape } from '@hooks/useOrientation';
 import { PaperText as Text } from '@components/commonui/ScaledText';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 interface NewButtonProps {
   setNewPlaylistDialogOpen: (v: boolean) => void;

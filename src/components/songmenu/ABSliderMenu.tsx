@@ -8,7 +8,7 @@ import { IconButton } from 'react-native-paper';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { useNoxSetting } from '@stores/useApp';
 import GenericDialog from '@components/dialogs/GenericDialog';
-import { seconds2MMSS as formatSeconds } from '@utils/Utils';
+import { seconds2MMSS as formatSeconds } from 'utils/utils';
 import { setABRepeat } from '@utils/db/sqlStorage';
 import SheetIconEntry from '@components/commonui/bottomsheet/SheetIconEntry';
 import NoxCache from '@utils/Cache';

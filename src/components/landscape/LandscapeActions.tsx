@@ -8,7 +8,7 @@ import RandomGIFButton from '../buttons/RandomGIF';
 import useNavigation from '@hooks/useNavigation';
 import { useNoxSetting } from '@stores/useApp';
 import { NoxRoutes } from '@enums/Routes';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 interface Props {
   panelWidth?: number;

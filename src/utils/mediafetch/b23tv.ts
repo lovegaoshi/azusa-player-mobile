@@ -1,4 +1,4 @@
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import bFetch from '../BiliFetch';
 
 const resolveB23TV = async (url: string) => {

@@ -1,6 +1,6 @@
 import { Dropbox as _Dropbox, files } from 'dropbox';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 const DEFAULT_FILE_NAME = 'nox.noxBackup';
 const DEFAULT_FILE_PATH = `/${DEFAULT_FILE_NAME}`;

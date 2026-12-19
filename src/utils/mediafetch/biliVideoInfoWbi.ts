@@ -1,7 +1,7 @@
 import { Source } from '@enums/MediaFetch';
 import { wbiQuery } from '@stores/wbi';
 import SongTS from '@objects/Song';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 
 const URL_VIDEO_INFO =
   'https://api.bilibili.com/x/web-interface/wbi/view/detail';

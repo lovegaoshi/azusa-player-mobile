@@ -1,10 +1,10 @@
 import { saveItem, getItem } from '@utils/ChromeStorageAPI';
 import { StorageKeys } from '@enums/Storage';
 import { readTxtFile, rmTxtFile, writeTxtFile } from '@utils/fs';
-import logger from './Logger';
+import logger from './logger';
 import { loadEvalPlugin, MFsdk } from './mediafetch/evalsdk';
 import bFetch from './BiliFetch';
-import { filterUndefined } from './Utils';
+import { filterUndefined } from './utils';
 
 const mfsdkSubFolder = 'mfsdk';
 

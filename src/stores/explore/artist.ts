@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { ArtistFetch } from '@utils/artistfetch/biliartist';
-import artistFetch from '@utils/artistfetch/fetch';
+import artistFetch from 'utils/artistfetch';
 
 interface ArtistStore {
   result: ArtistFetch | void;

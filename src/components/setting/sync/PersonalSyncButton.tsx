@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { noxBackup, noxRestore } from './PersonalCloudAuth';
 import { useNoxSetting } from '@stores/useApp';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { exportPlayerContent } from '@utils/ChromeStorageAPI';
 import useSnack from '@stores/useSnack';
 import ActivityIndicator from '@components/commonui/ActivityIndicator';

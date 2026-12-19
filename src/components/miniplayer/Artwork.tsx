@@ -15,7 +15,7 @@ import { useTrackStore } from '@hooks/useActiveTrack';
 import { MinPlayerHeight } from './Constants';
 import { useNoxSetting } from '@stores/useApp';
 import { songResolveArtwork } from '@utils/mediafetch/resolveURL';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import HorizontalCarousel, {
   type CarouselImageSource,
 } from '@components/commonui/HorizontalCarousel';

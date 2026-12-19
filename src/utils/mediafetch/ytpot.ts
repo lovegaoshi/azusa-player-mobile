@@ -2,7 +2,7 @@ import NativeNoxModule from '@specs/NativeNoxModule';
 import { isAndroid } from '@utils/RNUtils';
 
 import nodejs from '@utils/nodejs';
-import logger from '../Logger';
+import logger from '../logger';
 
 let results: { poToken?: string; identifier?: string } = {};
 

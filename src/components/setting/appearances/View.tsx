@@ -33,11 +33,7 @@ const AppearanceSetting = () => {
       <Stack.Screen
         name={VIEW.HOME}
         component={HomeWrapper}
-        options={{
-          headerShown: false,
-          ...DefaultScreenOption,
-          freezeOnBlur: true,
-        }}
+        options={{ headerShown: false, ...DefaultScreenOption }}
       />
       <Stack.Screen
         name={VIEW.SKIN}
@@ -50,18 +46,7 @@ const AppearanceSetting = () => {
 export default AppearanceSetting;
 
 const styles = StyleSheet.create({
-  dummySettingsContainer: {
-    flex: 1,
-  },
-  dummySettingsText: {
-    fontSize: 60,
-    paddingLeft: 20,
-  },
   homeSettingsContainer: {
     flex: 1,
-  },
-  menuButton: {
-    width: 55,
-    marginLeft: -5,
   },
 });

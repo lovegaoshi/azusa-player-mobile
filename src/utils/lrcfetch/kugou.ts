@@ -3,7 +3,7 @@ import { strFromU8, decompressSync } from 'fflate';
 
 import bfetch from '@utils/BiliFetch';
 import { LrcSource } from '@enums/LyricFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 
 const SearchSongAPI =
   'https://mobileservice.kugou.com/api/v3/lyric/search?version=9108&highlight=1&keyword={kw}&plat=0&pagesize=20&area_code=1&page=1&with_res_tag=1';

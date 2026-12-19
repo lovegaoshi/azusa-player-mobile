@@ -5,7 +5,7 @@ import { colord } from 'colord';
 import { useTrackStore } from './useActiveTrack';
 import { useNoxSetting } from '@stores/useApp';
 import { replaceStyleColor } from '@components/style';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 export default function useAccentColor(replaceStyle = false) {
   const playerStyle = useNoxSetting(state => state.playerStyle);

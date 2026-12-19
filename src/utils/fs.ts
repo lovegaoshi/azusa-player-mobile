@@ -1,5 +1,5 @@
 import RNFetchBlob from 'react-native-blob-util';
-import logger from './Logger';
+import logger from './logger';
 
 const fsdirs = RNFetchBlob.fs.dirs;
 

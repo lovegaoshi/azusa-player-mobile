@@ -4,11 +4,11 @@ import CookieManager from '@preeternal/react-native-cookie-manager';
 import { useTranslation } from 'react-i18next';
 import md5 from 'md5';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import useSnack from '@stores/useSnack';
 import bfetch, { parseBodyParams } from '@utils/BiliFetch';
 import { addCookie } from '@utils/ChromeStorage';
-import { getLoginStatus } from '@utils/Login';
+import { getLoginStatus } from './util';
 import { QRCodeReq, LoginInfo } from './useBiliLogin';
 import { throttler } from '@utils/throttle';
 

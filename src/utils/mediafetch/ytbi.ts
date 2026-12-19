@@ -5,10 +5,10 @@ import 'react-native-url-polyfill/auto';
 import { Innertube, ClientType, Platform, Types } from 'youtubei.js';
 import { getSecure as getItem } from '@utils/ChromeStorageAPI';
 
-import { timeFunction } from '../Utils';
+import { timeFunction } from '../utils';
 import MMKV, { GHCacher } from '../fakeMMKV';
 import { StorageKeys } from '@enums/Storage';
-import logger from '../Logger';
+import logger from '../logger';
 
 Platform.shim.eval = async (
   data: Types.BuildScriptResult,

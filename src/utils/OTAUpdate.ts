@@ -5,7 +5,7 @@ import i18n from 'i18next';
 
 // eslint-disable-next-line import/no-unresolved
 import { LOCKHASH } from '@env';
-import logger from './Logger';
+import logger from './logger';
 
 const url =
   Platform.OS === 'ios'

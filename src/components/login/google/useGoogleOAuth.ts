@@ -1,6 +1,6 @@
 import { authorize } from 'react-native-app-auth';
 
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 
 const config = {
   issuer: 'https://accounts.google.com',

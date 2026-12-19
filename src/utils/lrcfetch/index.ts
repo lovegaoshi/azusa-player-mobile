@@ -1,13 +1,13 @@
 import i18n from 'i18next';
 
-import logger from './Logger';
-import kugouLrcFetch from './lrcfetch/kugou';
-import qqLrcFetch from './lrcfetch/qq';
-import qqQrcFetch from './lrcfetch/qqqrc';
-import BiliLrcFetch from './lrcfetch/bili';
-import YTLrcFetch from './lrcfetch/yt';
-import LrcLibFetch from './lrcfetch/lrclib';
-import neteaseFetch from './lrcfetch/netease';
+import logger from '../logger';
+import kugouLrcFetch from './kugou';
+import qqLrcFetch from './qq';
+import qqQrcFetch from './qqqrc';
+import BiliLrcFetch from './bili';
+import YTLrcFetch from './yt';
+import LrcLibFetch from './lrclib';
+import neteaseFetch from './netease';
 import { LrcSource } from '@enums/LyricFetch';
 
 interface SearchLyricOptions {

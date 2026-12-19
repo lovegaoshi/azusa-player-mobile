@@ -15,7 +15,9 @@ import { useTrackStore } from '@hooks/useActiveTrack';
 import SheetIconButton from '../commonui/bottomsheet/SheetIconButton';
 import CopiedPlaylistButton from './CopiedPlaylistButton';
 import SheetIconEntry from '@components/commonui/bottomsheet/SheetIconEntry';
-import NoxBottomSheet from '@components/commonui/bottomsheet/NoxBottomSheet';
+import NoxBottomSheet, {
+  bottomSheetStyles,
+} from '@components/commonui/bottomsheet/NoxBottomSheet';
 import usePlaylistCRUD from '@hooks/usePlaylistCRUD';
 import RenameSongButton from './RenameSongButton';
 import useSongOperations from '@hooks/useSongOperations';
@@ -33,7 +35,7 @@ import {
   downloadSongs,
 } from '@components/playlist/SongList/SongMenuSheet';
 import { Source } from '@enums/MediaFetch';
-import { r128gain2Volume } from '@utils/Utils';
+import { r128gain2Volume } from 'utils/utils';
 
 const setR128GainRNTP = async (id: string, r128gain: number | null) => {
   setR128Gain(id, r128gain);
@@ -161,7 +163,7 @@ export default function SongMenuSheet() {
         </View>
       </View>
       <Divider />
-      <View style={mStyles.rowBtnView}>
+      <View style={bottomSheetStyles.rowBtnView}>
         <CopiedPlaylistButton
           getFromListOnClick={selectedPlaylist}
           showSheet={showSheet}

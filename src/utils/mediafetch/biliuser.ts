@@ -1,5 +1,5 @@
 import { wbiQuery } from '@stores/wbi';
-import { getDm } from '../Bilibili/bilidm';
+import { getDm } from '../bilibili/bilidm';
 // import { getWebid } from '../Bilibili/biliWebid';
 
 const API = 'https://api.bilibili.com/x/space/wbi/acc/info?mid={mid}';

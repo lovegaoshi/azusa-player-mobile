@@ -10,7 +10,7 @@ import useVIP, { checkGuardVIP, purchaseVIP } from '@hooks/useVIP';
 import { styles } from '../style';
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE } from '@env';
-import getUser from '@utils/Bilibili/BiliUser';
+import getUser from '@utils/bilibili/biliUser';
 import ActivityIndicator from '@components/commonui/ActivityIndicator';
 
 interface LoadingChildrenProps {

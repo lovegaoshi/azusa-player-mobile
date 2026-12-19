@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import bFetch from '../BiliFetch';
-import logger from '../Logger';
+import logger from '../logger';
 
 const _getWebid = async (mid: string) => {
   const req = await bFetch(`https://space.bilibili.com/${mid}/dynamic`);

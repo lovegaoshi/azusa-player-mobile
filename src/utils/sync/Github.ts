@@ -1,6 +1,6 @@
 import { fromByteArray } from '@utils/base64';
 import bfetch from '@utils/BiliFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { APM_FILE_NAME, APM_REPO_NAME } from './Gitee';
 
 const githubAuthHeader = (token: string) => ({

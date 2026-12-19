@@ -1,8 +1,8 @@
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { fetchBiliPaginatedAPI } from './paginatedbili';
 import bfetch from '../BiliFetch';
-import { getBiliCookie, BILICOOKIES } from '@utils/Bilibili/biliCookies';
-import { timestampToSeconds, getUniqObjects } from '../Utils';
+import { getBiliCookie, BILICOOKIES } from '@utils/bilibili/biliCookies';
+import { timestampToSeconds, getUniqObjects } from '../utils';
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
 

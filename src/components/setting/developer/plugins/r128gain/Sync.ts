@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-unresolved
 import { RGAIN_URL } from '@env';
 
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { restoreR128Gain, restoreABRepeat } from '@utils/db/sqlStorage';
 import { getSyncABRepeatR128 } from '@utils/db/sqlAPI';
 

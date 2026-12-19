@@ -21,7 +21,7 @@ import { PlaylistTypes } from '@enums/Playlist';
 import { StorageKeys, SearchOptions } from '@enums/Storage';
 import { DefaultSetting, OverrideSetting } from '@objects/Storage';
 import { getAlistCred } from './alist/storage';
-import { timeFunction } from './Utils';
+import { timeFunction } from './utils';
 // import json from '../components/styles/testStyle.json';
 
 export const getLastPlaybackStatus = () =>

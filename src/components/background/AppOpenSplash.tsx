@@ -6,7 +6,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEventListener } from 'expo';
 import { useTranslation } from 'react-i18next';
 
-import { randomChoice } from '@utils/Utils';
+import { randomChoice } from 'utils/utils';
 import useTanakaAmazingCommodities from '@hooks/useTanakaAmazingCommodities';
 import useAlert from '../dialogs/useAlert';
 import { clearStorage } from '@utils/ChromeStorageAPI';

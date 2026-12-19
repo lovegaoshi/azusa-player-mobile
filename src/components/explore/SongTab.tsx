@@ -10,7 +10,7 @@ import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 
-import { chunkArray } from '@utils/Utils';
+import { chunkArray } from 'utils/utils';
 import { useNoxSetting } from '@stores/useApp';
 import usePlayback from '@hooks/usePlayback';
 import { NoxRoutes } from '@enums/Routes';

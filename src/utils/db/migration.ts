@@ -7,7 +7,7 @@ import {
   saveLyricMapping,
 } from '@utils/ChromeStorage';
 import { restoreR128Gain, restoreABRepeat, restoreLyric } from './sqlStorage';
-import logger from '../Logger';
+import logger from '../logger';
 
 const migrateR128GainToSQL = async () => {
   try {

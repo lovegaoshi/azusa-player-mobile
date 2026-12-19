@@ -7,7 +7,7 @@ import TrackPlayer from 'react-native-track-player';
 import { useTrackStore } from '@hooks/useActiveTrack';
 import useRNTPObserverStore from '@stores/RNObserverStore';
 import { useLazyEffect } from '@utils/useLazyEffect';
-import { execWhenTrue } from '@utils/Utils';
+import { execWhenTrue } from 'utils/utils';
 import { Source } from '@enums/MediaFetch';
 
 export const extractMV = (song: NoxMedia.Song) => {

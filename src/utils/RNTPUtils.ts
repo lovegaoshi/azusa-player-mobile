@@ -8,7 +8,7 @@ import TrackPlayer, {
   AndroidOptions,
 } from 'react-native-track-player';
 
-import { logger } from './Logger';
+import { logger } from './logger';
 import appStore, {
   addDownloadPromise,
   resetResolvedURL,
@@ -18,8 +18,8 @@ import {
   cycleThroughPlaymode as cyclePlaymode,
   getPlaybackModeNotifIcon,
 } from '@stores/playingList';
-import { i0hdslbHTTPResolve } from '@utils/Utils';
-import { resolveUrl, parseSongR128gain } from '@utils/SongOperations';
+import { i0hdslbHTTPResolve } from 'utils/utils';
+import { resolveUrl, parseSongR128gain } from 'utils/songOperations';
 import NoxCache from './Cache';
 import { setTPR128Gain } from './ffmpeg/ffmpeg';
 import { NULL_TRACK } from '@objects/Song';

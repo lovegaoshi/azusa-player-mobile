@@ -2,7 +2,7 @@ import { fetchPaginatedAPI } from './paginatedfetch';
 import { fetchBiliBVIDs } from './bilivideo';
 import { fetchBiliSeriesList } from './biliseries';
 import { fetchBiliColleList } from './bilicolle';
-import { filterUndefined, i0hdslbHTTPResolve } from '../Utils';
+import { filterUndefined, i0hdslbHTTPResolve } from '../utils';
 
 /**
  * https://api.bilibili.com/x/polymer/web-space/seasons_series_list?mid=529249&page_size=20&page_num=1

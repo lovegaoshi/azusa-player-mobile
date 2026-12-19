@@ -4,8 +4,8 @@ import { Button, Dialog, RadioButton } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 
 import { PaperText as Text } from '@components/commonui/ScaledText';
-import { execWhenTrue } from '@utils/Utils';
-import logger from '@utils/Logger';
+import { execWhenTrue } from 'utils/utils';
+import logger from 'utils/logger';
 import Portal from '@components/commonui/bottomsheet/Overlay';
 import useDialogBackHandler from '@hooks/useDialogBackHandler';
 

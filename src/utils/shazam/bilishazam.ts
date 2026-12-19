@@ -1,6 +1,6 @@
 import bfetch from '@utils/BiliFetch';
 import { biliTagApiLimiter } from '../mediafetch/throttle';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { extractSongName } from '../re';
 import { fetchCID } from '../mediafetch/biliCID';
 

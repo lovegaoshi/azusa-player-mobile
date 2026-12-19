@@ -10,7 +10,7 @@
  * each site needs a fetch to parse regex extracted, a videoinfo fetcher and a song fetcher.
  */
 import { Source } from '@enums/MediaFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { fetchAwaitBiliPaginatedAPI } from './paginatedbili';
 import { awaitLimiter } from './throttle';
 import SongTS from '@objects/Song';

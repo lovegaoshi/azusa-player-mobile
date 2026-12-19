@@ -3,9 +3,9 @@ import i18n from 'i18next';
 
 import { reExtractSongName } from '@stores/regexStore';
 import { LrcSource } from '@enums/LyricFetch';
-import { searchLyricOptions, searchLyric } from '../utils/LyricFetch';
+import { searchLyricOptions, searchLyric } from '../utils/lrcfetch';
 import { rankLrcOptions } from '@utils/lrcfetch/ranking';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 import { getLyric } from '@utils/db/sqlAPI';
 import { setLyricMapping } from '../utils/db/sqlStorage';
 

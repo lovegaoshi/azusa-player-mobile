@@ -9,7 +9,7 @@ import { useNoxSetting } from '@stores/useApp';
 import { updatePlaylistSongs } from '@utils/playlistOperations';
 import LottieButtonAnimated from '@components/buttons/LottieButtonAnimated';
 import appStore from '@stores/appStore';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { isAndroid } from '@utils/RNUtils';
 
 const getAppStoreState = appStore.getState;

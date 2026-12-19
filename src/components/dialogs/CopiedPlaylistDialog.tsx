@@ -4,7 +4,7 @@ import { Button, Dialog, RadioButton } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 
 import { useNoxSetting } from '@stores/useApp';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import noxPlayingList from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';
 import { isAndroid } from '@utils/RNUtils';

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import bfetch from '@utils/BiliFetch';
 import { Source, BiliMusicTid } from '@enums/MediaFetch';
 import SongTS from '@objects/Song';

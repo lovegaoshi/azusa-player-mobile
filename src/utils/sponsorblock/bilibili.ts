@@ -1,5 +1,5 @@
 import bfetch from '@utils/BiliFetch';
-import logger from '../Logger';
+import logger from '../logger';
 import { SponsorBlockBili } from './Constants';
 import { fetchCID } from '../mediafetch/biliCID';
 

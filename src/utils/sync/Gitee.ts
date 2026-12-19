@@ -1,6 +1,6 @@
 import { fromByteArray, toByteArray } from '@utils/base64';
 import bfetch from '@utils/BiliFetch';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 export const APM_REPO_NAME = 'APMCloudSync';
 export const APM_FILE_NAME = 'APM.noxbackup';

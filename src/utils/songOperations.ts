@@ -1,7 +1,7 @@
-import { fetchPlayUrlPromise } from '../utils/mediafetch/resolveURL';
-import { customReqHeader, DEFAULT_UA } from '../utils/BiliFetch';
-import { logger } from '../utils/Logger';
-import NoxCache from '../utils/Cache';
+import { fetchPlayUrlPromise } from './mediafetch/resolveURL';
+import { customReqHeader, DEFAULT_UA } from './BiliFetch';
+import { logger } from './logger';
+import NoxCache from './Cache';
 import { useNoxSetting } from '@stores/useApp';
 import { cacheResolvedURL } from '@stores/appStore';
 import { getR128Gain } from '@utils/db/sqlAPI';

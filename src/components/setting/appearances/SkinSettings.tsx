@@ -11,9 +11,9 @@ import AzusaTheme from '@components/styles/AzusaTheme';
 import NoxTheme from '@components/styles/NoxTheme';
 import AdaptiveTheme from '@components/styles/AdaptiveTheme';
 import SolidTheme from '@components/styles/SolidTheme';
-import { execWhenTrue } from '@utils/Utils';
+import { execWhenTrue } from 'utils/utils';
 import GenericSelectDialog from '../../dialogs/GenericSelectDialog';
-import { getStyle } from '@utils/StyleStorage';
+import { getStyle } from 'utils/styleStorage';
 import {
   ItemSelectStyles as styles,
   styles as stylesG,

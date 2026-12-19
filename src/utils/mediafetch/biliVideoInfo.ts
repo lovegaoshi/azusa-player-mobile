@@ -1,5 +1,5 @@
 import { Source } from '@enums/MediaFetch';
-import { logger } from '../Logger';
+import { logger } from '../logger';
 import { fetchBiliView } from './biliGRPCView';
 import SongTS from '@objects/Song';
 import { ViewReply } from '../../grpc/bilibili/app/view/v1/view_pb';

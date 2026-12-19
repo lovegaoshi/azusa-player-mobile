@@ -4,7 +4,7 @@ import Search from 'youtubei.js/dist/src/parser/youtube/Search';
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
 import { ytwebClient } from '@utils/mediafetch/ytbi';
-import { logger } from '@utils/Logger';
+import { logger } from 'utils/logger';
 
 export const ytbiVideoToNoxSong = (val: Video) =>
   SongTS({

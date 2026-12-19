@@ -9,6 +9,7 @@ import NoWeebButton from './NoWeebButton';
 import SelectPhotoButton from './SelectPhotoButton';
 import { isAndroid } from '@utils/RNUtils';
 import CropArtworkButton from './CropArtworkButton';
+import SetFontSizeButton from './SetFontSizeButton';
 
 export enum VIEW {
   HOME = 'AppearanceHome',
@@ -36,45 +37,56 @@ export default function AppearanceSettings({
           settingName: 'hideCoverInMobile',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'trackCoverArtCard',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'wavyProgressBar',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'accentColor',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <SelectDarkModeButton />
       <NoWeebButton />
       <SelectPhotoButton />
+      <SetFontSizeButton
+        setCurrentSelectOption={setCurrentSelectOption}
+        setSelectVisible={setSelectVisible}
+      />
       <RenderSetting
         item={{
           settingName: 'alwaysShowBottomTab',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'nativeBottomTab',
           settingCategory: 'AppearanceSettings',
         }}
+        delayedLoading={false}
       />
       <RenderSetting
         item={{
           settingName: 'artworkCarousel',
           settingCategory: 'GeneralSettings',
         }}
+        delayedLoading={false}
       />
       {isAndroid && (
         <RenderSetting
@@ -82,6 +94,7 @@ export default function AppearanceSettings({
             settingName: 'md3slider',
             settingCategory: 'AppearanceSettings',
           }}
+          delayedLoading={false}
         />
       )}
       <CropArtworkButton

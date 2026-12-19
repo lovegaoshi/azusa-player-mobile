@@ -4,7 +4,7 @@ import { decode } from 'he';
 import { extractParenthesis } from '../utils/re';
 import { reExtractSongName } from '@stores/regexStore';
 import { Source } from '@enums/MediaFetch';
-import { i0hdslbHTTPResolve } from '@utils/Utils';
+import { i0hdslbHTTPResolve } from 'utils/utils';
 
 export const DEFAULT_NULL_URL = 'NULL';
 export const NULL_TRACK = { url: DEFAULT_NULL_URL, urlRefreshTimeStamp: 0 };

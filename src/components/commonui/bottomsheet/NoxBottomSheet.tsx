@@ -97,3 +97,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 });
+
+export const bottomSheetStyles = StyleSheet.create({
+  rowBtnView: { flexDirection: 'row', paddingVertical: 10 },
+});

@@ -13,7 +13,7 @@ import { StorageKeys } from '@enums/Storage';
 import { User, UseYTMLogin } from './useYTMLogin';
 import useCollapsable from '../useCollapsable';
 import { initMuse } from '@utils/muse';
-import logger from '@utils/Logger';
+import logger from 'utils/logger';
 import { styles as stylesG } from '@components/style';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import ActivityIndicator from '@components/commonui/ActivityIndicator';

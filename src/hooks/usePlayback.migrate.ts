@@ -3,8 +3,8 @@ import TrackPlayer, { RepeatMode } from 'react-native-track-player';
 import i18n from 'i18next';
 
 import { useNoxSetting } from '@stores/useApp';
-import { randomChoice } from '../utils/Utils';
-import logger from '../utils/Logger';
+import { randomChoice } from '../utils/utils';
+import logger from '../utils/logger';
 import {
   clearPlaylistUninterrupted,
   playSongUninterrupted,

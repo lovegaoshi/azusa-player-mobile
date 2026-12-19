@@ -1,6 +1,6 @@
 import pickBy from 'lodash/pickBy';
 
-import { logger } from '@utils/Logger';
+import { logger } from './logger';
 
 export function nFormatter(num: number, digits: number = 1) {
   const lookup = [
