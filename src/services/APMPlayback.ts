@@ -18,7 +18,7 @@ import {
   getSongBeat,
 } from '@utils/db/sqlAPI';
 import { planBeatCrossfade } from '@utils/ffmpeg/beatmatching';
-import { execWhenTrue, r128gain2Volume } from '@utils/Utils';
+import { execWhenTrue, r128gain2Volume } from 'utils/utils';
 import { getNextSong } from '@utils/RNTPUtils';
 import { TPSeek } from '@stores/RNObserverStore';
 import { setResumePlayback } from '@utils/db/sqlStorage';

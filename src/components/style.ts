@@ -4,7 +4,7 @@ import { colord } from 'colord';
 
 import NoxTheme from './styles/NoxTheme';
 import AzusaTheme from './styles/AzusaTheme';
-import { randomChoice } from '@utils/Utils';
+import { randomChoice } from 'utils/utils';
 import logger from '@utils/Logger';
 import { isIOS } from '@utils/RNUtils';
 

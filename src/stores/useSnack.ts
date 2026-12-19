@@ -1,6 +1,6 @@
 import { logger } from '../utils/Logger';
 import { create } from 'zustand';
-import { timeout } from '../utils/Utils';
+import { timeout } from '../utils/utils';
 
 export interface SetSnack {
   snackMsg: { processing?: string; success: string; fail?: string };

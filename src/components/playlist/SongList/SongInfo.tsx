@@ -18,7 +18,7 @@ import { Pressable } from 'react-native-gesture-handler';
 import RectButton from '@components/commonui/RectButton';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { useNoxSetting } from '@stores/useApp';
-import { seconds2MMSS } from '@utils/Utils';
+import { seconds2MMSS } from 'utils/utils';
 import { PlaylistTypes } from '@enums/Playlist';
 import NoxCache from '@utils/Cache';
 import { UsePlaylistRN } from '../usePlaylistRN';

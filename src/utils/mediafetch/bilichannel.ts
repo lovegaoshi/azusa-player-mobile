@@ -14,7 +14,7 @@ import { awaitLimiter } from './throttle';
 import { getDm } from '../bilibili/bilidm';
 // import { getWebid } from '../Bilibili/biliWebid';
 import { shazamOnSonglist } from '../shazam/shazam';
-import { timestampToSeconds, appendURLSearchParam } from '../Utils';
+import { timestampToSeconds, appendURLSearchParam } from '../utils';
 import SongTS from '@objects/Song';
 import { Source } from '@enums/MediaFetch';
 import { getCookie } from './bilisearch';

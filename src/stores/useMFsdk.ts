@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 
 import { MFsdk } from '@utils/mediafetch/evalsdk';
-import { getUniqObjects } from '@utils/Utils';
+import { getUniqObjects } from 'utils/utils';
 import { rmMFsdks, addMFsdks } from '@utils/mfsdk';
 
 export interface MFsdkStore {

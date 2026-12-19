@@ -6,7 +6,7 @@ import SongTS from '@objects/Song';
 import { logger } from '../Logger';
 import { Source } from '@enums/MediaFetch';
 import { musePlaylistItemToNoxSong } from './ytbSearch.muse';
-import { getOriginORL, timestampToSeconds } from '../Utils';
+import { getOriginORL, timestampToSeconds } from '../utils';
 
 export const fetchYtmPlaylist = async (
   playlistId: string,

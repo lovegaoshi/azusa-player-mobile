@@ -20,7 +20,7 @@ import {
   clearPlaylistUninterrupted,
   cycleThroughPlaymode,
 } from '@utils/RNTPUtils';
-import { execWhenTrue } from '@utils/Utils';
+import { execWhenTrue } from 'utils/utils';
 import playlistStore, { initializePlaybackMode } from '@stores/playingList';
 import { TPPlay } from '@stores/RNObserverStore';
 

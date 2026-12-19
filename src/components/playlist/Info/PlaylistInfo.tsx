@@ -17,7 +17,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import SearchMenu from './PlaylistSearchMenu';
 import { useNoxSetting } from '@stores/useApp';
-import { seconds2HHMMSS } from '@utils/Utils';
+import { seconds2HHMMSS } from 'utils/utils';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { styles as stylesGlobal } from '@components/style';
 

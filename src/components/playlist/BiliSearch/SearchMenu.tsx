@@ -6,7 +6,7 @@ import { SearchOptions } from '@enums/Storage';
 import useAlert from '@components/dialogs/useAlert';
 import Icons from './Icons';
 import { useNoxSetting } from '@stores/useApp';
-import { rgb2Hex } from '@utils/Utils';
+import { rgb2Hex } from 'utils/utils';
 import {
   isAndroid,
   chooseLocalMediaFolderAndroid,

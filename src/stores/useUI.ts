@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 
 import { createStyle } from '@components/style';
-import { savePlayerStyle } from '@utils/StyleStorage';
+import { savePlayerStyle } from 'utils/styleStorage';
 import { savePlayerSkins } from '@utils/ChromeStorage';
 
 export interface UIStore {

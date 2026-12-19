@@ -1,7 +1,7 @@
 import last from 'lodash/last';
 
 import SongTS from '@objects/Song';
-import { timestampToSeconds } from '../Utils';
+import { timestampToSeconds } from '../utils';
 import { Source } from '@enums/MediaFetch';
 import { DEFAULT_UA } from '../BiliFetch';
 

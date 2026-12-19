@@ -5,7 +5,7 @@ import TrackPlayer, {
   Event,
 } from 'react-native-track-player';
 
-import { removeUndefined } from '@utils/Utils';
+import { removeUndefined } from 'utils/utils';
 
 interface TrackStore {
   track: Track | undefined;

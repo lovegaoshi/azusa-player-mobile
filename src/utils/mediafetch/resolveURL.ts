@@ -6,7 +6,7 @@ import localFetch from '@utils/mediafetch/local';
 import alistFetch from './alist';
 import headRequestFetch from './headRequest';
 import { logger } from '../Logger';
-import { regexMatchOperations } from '../Utils';
+import { regexMatchOperations } from '../utils';
 import bilivideoFetch, {
   fetchVideoPlayUrlPromise as fetchBiliUrlPromise,
 } from './bilivideo';

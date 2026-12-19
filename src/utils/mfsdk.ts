@@ -4,7 +4,7 @@ import { readTxtFile, rmTxtFile, writeTxtFile } from '@utils/fs';
 import logger from './Logger';
 import { loadEvalPlugin, MFsdk } from './mediafetch/evalsdk';
 import bFetch from './BiliFetch';
-import { filterUndefined } from './Utils';
+import { filterUndefined } from './utils';
 
 const mfsdkSubFolder = 'mfsdk';
 

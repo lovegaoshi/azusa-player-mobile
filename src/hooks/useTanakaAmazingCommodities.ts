@@ -6,7 +6,7 @@ import { fetchVideoPlayUrl } from '../utils/mediafetch/bilivideo';
 import { customReqHeader } from '@utils/BiliFetch';
 import { StorageKeys } from '@enums/Storage';
 import { getFileSize, validateFile } from '../utils/RNUtils';
-import { weightedChoice } from '../utils/Utils';
+import { weightedChoice } from '../utils/utils';
 
 const TanakaSrc = weightedChoice([
   ['BV1cK42187AE', 99],

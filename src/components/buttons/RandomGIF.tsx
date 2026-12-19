@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 
-import { randomNumber } from '@utils/Utils';
+import { randomNumber } from 'utils/utils';
 
 const getRandomNumberExclude = (randRange: number, exclude = -1) => {
   if (exclude > 0) {

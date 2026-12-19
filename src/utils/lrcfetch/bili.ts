@@ -3,7 +3,7 @@ import bfetch from '@utils/BiliFetch';
 import { LrcSource } from '@enums/LyricFetch';
 import logger from '../Logger';
 import { cookieHeader } from '@utils/bilibili/biliCookies';
-import { seconds2MMSS } from '@utils/Utils';
+import { seconds2MMSS } from 'utils/utils';
 import { Source } from '@enums/MediaFetch';
 
 const API = 'https://api.bilibili.com/x/player/wbi/v2?bvid={bvid}&cid={cid}';

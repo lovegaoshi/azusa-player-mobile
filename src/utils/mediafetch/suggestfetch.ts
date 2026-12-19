@@ -1,6 +1,6 @@
 import { biliSuggest } from '@utils/network/suggest/bilisuggest';
 import biliavideo from './biliavideo';
-import { randomChoice, regexMatchOperations } from '@utils/Utils';
+import { randomChoice, regexMatchOperations } from 'utils/utils';
 import ytbvideoFetch from './ytbvideo';
 
 const regexResolveURLs: NoxUtils.RegexMatchSuggest<NoxMedia.Song> = [

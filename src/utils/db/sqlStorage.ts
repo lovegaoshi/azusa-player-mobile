@@ -14,7 +14,7 @@ import songDLTable from '@utils/db/schema/songDLTable';
 import db from '@utils/db/sql';
 import { getPlaybackCountAPI, getPlaybackCountsAPI } from '@utils/db/sqlAPI';
 import { logger } from '@utils/Logger';
-import { chunkArray } from '@utils/Utils';
+import { chunkArray } from 'utils/utils';
 
 interface PlaybackCount {
   songcid: string;

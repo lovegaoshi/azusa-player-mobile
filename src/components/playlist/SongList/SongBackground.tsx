@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { ImageBackground } from 'expo-image';
 
-import { i0hdslbHTTPResolve } from '@utils/Utils';
+import { i0hdslbHTTPResolve } from 'utils/utils';
 import { useNoxSetting } from '@stores/useApp';
 
 interface Props {

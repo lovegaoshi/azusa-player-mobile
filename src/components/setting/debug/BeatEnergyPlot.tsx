@@ -15,7 +15,7 @@ import { PaperText as Text } from '@components/commonui/ScaledText';
 import { useTrackStore } from '@hooks/useActiveTrack';
 import { useNoxSetting } from '@stores/useApp';
 import { getSongBeat, getSongEnergy } from '@utils/db/sqlAPI';
-import { seconds2MMSS } from '@utils/Utils';
+import { seconds2MMSS } from 'utils/utils';
 
 /**
  * Debug plot of the playing song's beat/energy series (DeveloperSettings ->

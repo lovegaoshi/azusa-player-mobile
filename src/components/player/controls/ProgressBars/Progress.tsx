@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import ProgressContainer from './ProgressContainer';
 import { useNoxSetting } from '@stores/useApp';
-import { seconds2MMSS as formatSeconds } from '@utils/Utils';
+import { seconds2MMSS as formatSeconds } from 'utils/utils';
 import { NativeText as Text } from '@components/commonui/ScaledText';
 
 const ProgressText = () => {

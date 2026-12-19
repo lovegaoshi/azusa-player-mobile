@@ -8,7 +8,7 @@ import { syncFavlist } from '@utils/bilibili/bilifavOperate';
 import { updateSubscribeFavList } from '../utils/BiliSubscribe';
 import { sortPlaylist as _sortPlaylist } from '../utils/playlistOperations';
 import { SortOptions } from '../enums/Playlist';
-import { resolveUrl } from '@utils/SongOperations';
+import { resolveUrl } from 'utils/songOperations';
 
 export interface IRSSUpdate {
   subscribeUrls?: string[];

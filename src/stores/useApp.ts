@@ -5,7 +5,7 @@ import { savePlaylist } from '@utils/ChromeStorageAPI';
 import { saveSettings, getPlaylist } from '@utils/ChromeStorage';
 import { StorageKeys } from '@enums/Storage';
 import { DefaultSetting } from '@objects/Storage';
-import { savePlayerStyle } from '@utils/StyleStorage';
+import { savePlayerStyle } from 'utils/styleStorage';
 import { getABRepeat } from '@utils/db/sqlAPI';
 import { setPlayingList, setPlayingIndex } from '@stores/playingList';
 import createAPMUI, { APMUIStore } from './useAPMUI';

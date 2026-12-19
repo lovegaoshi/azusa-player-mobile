@@ -35,7 +35,7 @@ import {
   downloadSongs,
 } from '@components/playlist/SongList/SongMenuSheet';
 import { Source } from '@enums/MediaFetch';
-import { r128gain2Volume } from '@utils/Utils';
+import { r128gain2Volume } from 'utils/utils';
 
 const setR128GainRNTP = async (id: string, r128gain: number | null) => {
   setR128Gain(id, r128gain);

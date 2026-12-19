@@ -3,7 +3,7 @@ import { fetchBiliChannelList } from '../mediafetch/bilichannel';
 import getBiliUser from '../bilibili/biliUserCard';
 import getBiliNotice from '../bilibili/biliNotice';
 import { getListAsYTSongRowCard } from '../mediafetch/bililist';
-import { i0hdslbHTTPResolve, nFormatter } from '../Utils';
+import { i0hdslbHTTPResolve, nFormatter } from '../utils';
 
 interface SongRowCard {
   name?: string;

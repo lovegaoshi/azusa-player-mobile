@@ -4,7 +4,7 @@ import { humanishApiLimiter, singleLimiter } from './throttle';
 import bfetch from '@utils/BiliFetch';
 import SongTS, { DEFAULT_NULL_URL } from '@objects/Song';
 import { Source, AcceptableExtensions } from '@enums/MediaFetch';
-import { getExt } from '../Utils';
+import { getExt } from '../utils';
 
 const matchAlistCred = async (site: string) => {
   const credList = await getAlistCred();
