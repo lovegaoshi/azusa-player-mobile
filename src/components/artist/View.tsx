@@ -24,7 +24,7 @@ import useArtist from '@stores/explore/artist';
 import { YTSongRow } from '../explore/SongRow';
 import { BiliSongsArrayTabCard } from '../explore/SongTab';
 import { useNoxSetting } from '@stores/useApp';
-import { goToArtistExternalPage } from '@utils/artistfetch/fetch';
+import { goToArtistExternalPage } from 'utils/artistfetch';
 import { styles, ItemSelectStyles } from '../style';
 import AutoUnmountNavView from '../commonui/AutoUnmountNavView';
 import ActivityIndicator from '@components/commonui/ActivityIndicator';
