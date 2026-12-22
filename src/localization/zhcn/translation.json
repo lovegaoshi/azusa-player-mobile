@@ -487,7 +487,12 @@
     "NoxExtensionAppend": "选择加入",
     "NoxExtensionCancel": "算了"
   },
-  "SleepTimer": { "Title": "定时停止播放" },
+  "SleepTimer": {
+    "Title": "定时停止播放",
+    "Minutes": "分钟",
+    "Seconds": "秒钟",
+    "Hint": "滑动滚轮设置定时"
+  },
   "Login": {
     "BilibiliNotLoggedIn": "用户未登录",
     "BilibiliLoginButton": "扫码登录",

@@ -487,7 +487,12 @@
     "NoxExtensionAppend": "Append",
     "NoxExtensionCancel": "Cancel"
   },
-  "SleepTimer": { "Title": "Sleep Timer" },
+  "SleepTimer": {
+    "Title": "Sleep Timer",
+    "Minutes": "Minutes",
+    "Seconds": "Seconds",
+    "Hint": "Drag the wheels to set the timer"
+  },
   "Login": {
     "BilibiliNotLoggedIn": "User not logged in\n",
     "BilibiliLoginButton": "QR Code login",
