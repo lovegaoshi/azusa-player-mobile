@@ -491,7 +491,9 @@
     "Title": "Sleep Timer",
     "Minutes": "Minutes",
     "Seconds": "Seconds",
-    "Hint": "Drag the wheels to set the timer"
+    "Hint": "Drag the wheels to set the timer",
+    "PauseAtTrackEnd": "Pause at track end when timer is up",
+    "PauseAtTrackEndPending": "Timer's up — pausing at track end"
   },
   "Login": {
     "BilibiliNotLoggedIn": "User not logged in\n",

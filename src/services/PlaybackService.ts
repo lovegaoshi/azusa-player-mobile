@@ -19,6 +19,7 @@ import {
   fadePlay,
 } from '@utils/RNTPUtils';
 import { performSkipToNext, performSkipToPrevious } from '@hooks/useTPControls';
+import { consumeAwaitingTrackEnd } from '@hooks/useTimer';
 import { useNoxSetting } from '@stores/useApp';
 import { appStartupInit } from '@hooks/useSetupPlayer';
 import { playFromMediaId, playFromSearch } from '@hooks/usePlayback.migrate';
@@ -37,6 +38,8 @@ const { setState } = appStore;
 const getAppStoreState = appStore.getState;
 const lastBiliHeartBeat: string[] = ['', ''];
 const lastPlayedDuration: { val?: number } = { val: 0 };
+/** Last song this service saw active, to tell a track change from a load. */
+let lastSeenSongId = '';
 let refetchThrottleGuard = 0;
 
 export async function additionalPlaybackService({
@@ -168,6 +171,8 @@ export async function PlaybackService() {
         (await TrackPlayer.getPlaybackState()).state === State.Error;
       await TrackPlayer.setVolume(0);
       if (event.track?.song === undefined) return;
+      const prevSongId = lastSeenSongId;
+      lastSeenSongId = event.track.song.id;
       await increasePlaybackCount(event.track.song.id);
       await useNoxSetting.getState().setCurrentPlayingId(event.track.song.id);
       if (playerErrored) {
@@ -190,6 +195,21 @@ export async function PlaybackService() {
               resolveUrl({ song, prefetch: true, iOS: isIOS }),
           });
         }
+      }
+      // Backstop for advances that bypass performSkipToNext (RNTP moving
+      // to an already-queued next track, crossfade): a parked sleep timer
+      // pauses on the new track instead of fading it in. Manual skips
+      // cancel the parked timer in performSkipToNext/Previous first, so
+      // they never reach this. Bookkeeping above already ran; volume
+      // stays 0 while paused and fadePlay restores it on resume.
+      if (
+        prevSongId &&
+        event.track.song.id !== prevSongId &&
+        consumeAwaitingTrackEnd()
+      ) {
+        logger.debug('[timer] pausing on track change (sleep timer is up)');
+        await TrackPlayer.pause();
+        return;
       }
       // r128gain support:
       // this is here to load existing R128Gain values or resolve new gain values from cached files only.

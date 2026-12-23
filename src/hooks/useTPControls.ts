@@ -11,6 +11,10 @@ import { songlistToTracklist } from '@utils/RNTPUtils';
 import appStore from '@stores/appStore';
 import logger from 'utils/logger';
 import { increasePlaybackCount, setResumePlayback } from '@utils/db/sqlStorage';
+import {
+  cancelAwaitingTrackEnd,
+  consumeAwaitingTrackEnd,
+} from '@hooks/useTimer';
 import getBiliSuggest from '@utils/mediafetch/suggestfetch';
 import smarterShuffle from '@utils/shuffle';
 import { TPPlay } from '@stores/RNObserverStore';
@@ -115,6 +119,12 @@ export const performSkipToNext = (
   preparePromise = prepareSkipToNext,
   mPerformFade = performFade,
 ) => {
+  // Manual skip while a sleep timer is parked at track end: user took
+  // over playback, so drop the pending pause instead of pausing the
+  // track they just skipped to.
+  if (!auto) {
+    cancelAwaitingTrackEnd();
+  }
   TrackPlayer.getActiveTrack().then(t => {
     if (t?.song?.id === undefined) return;
     useNoxSetting.getState().resumePlayback &&
@@ -122,6 +132,15 @@ export const performSkipToNext = (
       setResumePlayback(t.song.id, 0);
     !auto && increasePlaybackCount(t.song.id, -1);
   });
+  // Auto-advance (queue ended / AB-loop point) with a parked sleep
+  // timer: pause here instead of moving on to the next track.
+  if (auto && consumeAwaitingTrackEnd()) {
+    logger.debug('[timer] pausing at track end instead of skipping to next');
+    mPerformFade(() => {
+      TrackPlayer.pause();
+    });
+    return;
+  }
   if (auto && noRepeat) {
     logger.debug('[autoRepeat] stopping playback as autoRepeat is set to off');
     return;
@@ -153,6 +172,7 @@ export const performSkipToPrevious = (
   preparePromise = prepareSkipToPrevious,
   mPerformFade = performFade,
 ) => {
+  cancelAwaitingTrackEnd();
   TrackPlayer.getActiveTrack().then(t =>
     increasePlaybackCount(t?.song?.id, -1),
   );

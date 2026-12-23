@@ -322,6 +322,9 @@ const TimerDialog = ({ visible, onClose = () => undefined }: Props) => {
     startTimer,
     setMinutes,
     setSeconds,
+    pauseAtTrackEnd,
+    setPauseAtTrackEnd,
+    awaitingTrackEnd,
     timerRestart,
     timerStart,
     timerPause,
@@ -347,10 +350,12 @@ const TimerDialog = ({ visible, onClose = () => undefined }: Props) => {
 
   const isZero = minutes === 0 && seconds === 0;
 
-  // The colon pulses while counting down, steady otherwise.
+  // The colon pulses while counting down (or parked at 00:00 awaiting
+  // track end), steady otherwise.
+  const counting = startTimer || awaitingTrackEnd;
   const colonOpacity = useSharedValue(1);
   useEffect(() => {
-    if (startTimer) {
+    if (counting) {
       colonOpacity.value = withRepeat(
         withTiming(0.25, { duration: 500, easing: Easing.inOut(Easing.ease) }),
         -1,
@@ -360,13 +365,18 @@ const TimerDialog = ({ visible, onClose = () => undefined }: Props) => {
       cancelAnimation(colonOpacity);
       colonOpacity.value = withTiming(1, { duration: 200 });
     }
-  }, [startTimer, colonOpacity]);
+  }, [counting, colonOpacity]);
   const colonStyle = useAnimatedStyle(() => ({
     opacity: colonOpacity.value,
   }));
 
+  // Toggling off while parked consumes the pending timer (see useTimer)
+  // and pauses immediately instead of waiting for track end.
+  const togglePauseAtTrackEnd = () => setPauseAtTrackEnd(!pauseAtTrackEnd);
+
   const pickerProps = {
-    disabled: startTimer,
+    // Locked while counting and while parked at 00:00 awaiting track end.
+    disabled: counting,
     itemHeight,
     fontSize,
     textColor,
@@ -428,6 +438,12 @@ const TimerDialog = ({ visible, onClose = () => undefined }: Props) => {
             icon="refresh"
             iconColor={textColor}
             onPress={() => timerRestart()}
+          />
+          <IconButton
+            size={30}
+            icon={pauseAtTrackEnd ? 'timer-music' : 'timer-music-outline'}
+            iconColor={textColor}
+            onPress={togglePauseAtTrackEnd}
           />
         </View>
       </Dialog.Content>
@@ -495,5 +511,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
+  },
+  pauseAtTrackEndRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  pauseAtTrackEndLabelPressable: {
+    flexShrink: 1,
+    paddingVertical: 8,
+  },
+  pauseAtTrackEndLabel: {
+    flexShrink: 1,
+  },
+  pendingText: {
+    textAlign: 'center',
+    opacity: 0.6,
+    marginTop: 2,
   },
 });
