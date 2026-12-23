@@ -367,6 +367,25 @@
     "DebugPanelDesc": "显示调试面板",
     "FeatureNotImplemented": "功能孩妹实现"
   },
+  "StorageSettings": {
+    "StorageOptionsName": "存储",
+    "StorageOptionsDesc": "查看并清理应用存储的数据",
+    "DataFolderTitle": "应用数据文件夹",
+    "DataFolderPath": "数据文件夹",
+    "MediaCacheName": "媒体缓存",
+    "MediaCacheDesc": "{{val}} 首缓存歌曲",
+    "OrphanedCacheName": "孤立缓存",
+    "OrphanedCacheDesc": "不在任何播放列表中的缓存歌曲",
+    "TempFilesName": "临时文件",
+    "TempFilesDesc": "{{val}} 个文件 · {{size}}",
+    "ClearCacheTitle": "清除媒体缓存",
+    "ClearOrphanedTitle": "清除孤立缓存",
+    "ClearTempTitle": "清除临时文件",
+    "ConfirmDesc": "此操作不可撤销，继续？",
+    "Clear": "清除",
+    "Refresh": "刷新",
+    "Loading": "加载中..."
+  },
   "AList": {
     "Name": "Alist",
     "Add": "添加AList站点密钥",

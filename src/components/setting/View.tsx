@@ -18,6 +18,7 @@ import LanguageSettings from './LanguageSettings';
 import AboutSettings from './AboutSettings';
 import SplashSettings from './SplashSettings';
 import DownloadSettings from './DownloadSettings';
+import StorageSettings from './StorageSettings';
 import LoginSettings from '../login/View';
 import PremiumSettings from '../billing/View';
 import SponsorBlockSettings from './sponsorblock/View';
@@ -43,6 +44,7 @@ enum NoxView {
   DOWNLOAD = 'file-download',
   PREMIUM = 'cash',
   SPONSORBLOCK = 'google-ads',
+  STORAGE = 'folder',
 
   DUMMY = 'Features not implemented',
   GENERAL = 'General',
@@ -122,6 +124,12 @@ const HomeSettings = ({ navigation }: Props) => {
             settingCategory="Settings"
           />
         )}
+        <SettingListItem
+          icon={NoxView.STORAGE}
+          settingName="StorageOptions"
+          onPress={() => navigation.navigate(NoxView.STORAGE)}
+          settingCategory="StorageSettings"
+        />
         <SettingListItem
           icon={NoxView.DEVELOPER}
           settingName="DeveloperOptions"
@@ -281,6 +289,14 @@ const Settings = ({ headerBackVisible = true }: Props) => {
               }}
             />
           )}
+          <Stack.Screen
+            name={NoxView.STORAGE}
+            component={StorageSettings}
+            options={{
+              title: t('StorageSettings.StorageOptionsName'),
+              ...DefaultScreenOption,
+            }}
+          />
           <Stack.Screen
             name={NoxView.BACKUP}
             component={SyncSettings}

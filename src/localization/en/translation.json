@@ -367,6 +367,25 @@
     "DebugPanelDesc": "Show debug panel",
     "FeatureNotImplemented": "Feature not implemented"
   },
+  "StorageSettings": {
+    "StorageOptionsName": "Storage",
+    "StorageOptionsDesc": "View and clear stored app data",
+    "DataFolderTitle": "App Data Folder",
+    "DataFolderPath": "Data folder",
+    "MediaCacheName": "Cached Media",
+    "MediaCacheDesc": "{{val}} cached songs",
+    "OrphanedCacheName": "Orphaned Cache",
+    "OrphanedCacheDesc": "Cached songs no longer in any playlist",
+    "TempFilesName": "Temporary Files",
+    "TempFilesDesc": "{{val}} files · {{size}}",
+    "ClearCacheTitle": "Clear Media Cache",
+    "ClearOrphanedTitle": "Clear Orphaned Cache",
+    "ClearTempTitle": "Clear Temporary Files",
+    "ConfirmDesc": "This cannot be undone. Continue?",
+    "Clear": "Clear",
+    "Refresh": "Refresh",
+    "Loading": "Loading..."
+  },
   "AList": {
     "Name": "Alist",
     "Add": "Add Alist Creds",
