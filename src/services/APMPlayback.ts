@@ -7,6 +7,7 @@ import TrackPlayer, {
 
 import { useNoxSetting } from '@stores/useApp';
 import { performSkipToNext, prepareSkipToNext } from '@hooks/useTPControls';
+import { consumeAwaitingTrackEnd } from '@hooks/useTimer';
 import { saveLastPlayDuration } from '@utils/ChromeStorage';
 import { logger } from 'utils/logger';
 import appStore, { setCurrentPlaying, setCrossfaded } from '@stores/appStore';
@@ -139,6 +140,12 @@ export const onAPMProgress = async ({
       // enable crossfade on playlist size = 1 (repeatTrack without repeatTrack)
       (crossfadingId !== currentSongId || playingList.length === 1)
     ) {
+      // Sleep timer parked at track end: pause out instead of crossfading.
+      if (consumeAwaitingTrackEnd()) {
+        logger.debug('[timer] pausing at track end instead of crossfading');
+        await TrackPlayer.pause();
+        return;
+      }
       const nextSong = await getNextSong();
       const r128gain = await getR128Gain(nextSong.id);
       logger.debug(
@@ -172,9 +179,29 @@ export const onAPMProgress = async ({
       });
     }
   }
-  if (abRepeat[1] === 1) return;
+  if (abRepeat[1] === 1) {
+    // Repeat-one loops inside RNTP (no queue-end / track-change event),
+    // so a parked sleep timer has to consume on the progress ticks near
+    // the loop point. Progress updates arrive ~1s apart, so the window
+    // is widened to end-of-track minus 2s (pause lands up to ~2s early).
+    if (
+      playmode === NoxRepeatMode.RepeatTrack &&
+      event.duration > 2 &&
+      event.position >= event.duration - 2 &&
+      consumeAwaitingTrackEnd()
+    ) {
+      logger.debug('[timer] pausing at repeat-track loop point');
+      await TrackPlayer.pause();
+    }
+    return;
+  }
   if (event.position > bRepeatDuration) {
     if (playmode === NoxRepeatMode.RepeatTrack) {
+      if (consumeAwaitingTrackEnd()) {
+        logger.debug('[timer] pausing at AB-loop point');
+        await TrackPlayer.pause();
+        return;
+      }
       TPSeek(abRepeat[0] * event.duration);
       return;
     }

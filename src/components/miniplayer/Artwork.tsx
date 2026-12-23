@@ -131,7 +131,7 @@ export default function MiniplayerArtwork({
     if (miniplayerHeight.value === MinPlayerHeight) {
       return expand();
     }
-    if (artworkScale.value === 1) {
+    if (artworkScale.value === 1 && !lrcVisible) {
       return onPress();
     }
   };

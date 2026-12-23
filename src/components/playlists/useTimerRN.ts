@@ -17,6 +17,7 @@ export default function useTimerRN() {
       }, 500);
     },
     onTimerUp: () => TrackPlayer.pause(),
+    onTimerAwaitingTrackEnd: () => BackgroundTimer.stopBackgroundTimer(),
   });
 
   const timerStart = () => {
