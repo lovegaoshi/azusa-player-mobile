@@ -16,6 +16,7 @@ import SelectDialogWrapper, {
   SelectDialogChildren,
 } from './SelectDialogWrapper';
 import SetCacheButton from './developer/SetCacheButton';
+import SettingListItem from './helpers/SettingListItem';
 
 type ConfirmType = 'cache' | 'orphan' | 'temp' | null;
 
@@ -156,35 +157,23 @@ function StorageSettingsContent({
               setCurrentSelectOption={setCurrentSelectOption}
               setSelectVisible={setSelectVisible}
             />
-            <PaperListItem
-              title={t('StorageSettings.MediaCacheName')}
-              description={t('StorageSettings.MediaCacheDesc', {
-                val: mediaCacheCount,
-              })}
+            <SettingListItem
+              icon="delete-sweep"
+              settingName="ClearCache"
               onPress={() => setConfirmType('cache')}
-              right={() => (
-                <Button
-                  mode="text"
-                  onPress={() => setConfirmType('cache')}
-                  style={{ marginRight: -12 }}
-                >
-                  {t('StorageSettings.Clear')}
-                </Button>
-              )}
+              settingCategory="StorageSettings"
+              modifyDescription={() =>
+                t('StorageSettings.MediaCacheDesc', {
+                  val: mediaCacheCount,
+                })
+              }
             />
-            <PaperListItem
-              title={t('StorageSettings.OrphanedCacheName')}
-              description={t('StorageSettings.OrphanedCacheDesc')}
+            <SettingListItem
+              icon="delete-empty"
+              settingName="ClearOrphanedCache"
               onPress={() => setConfirmType('orphan')}
-              right={() => (
-                <Button
-                  mode="text"
-                  onPress={() => setConfirmType('orphan')}
-                  style={{ marginRight: -12 }}
-                >
-                  {t('StorageSettings.Clear')}
-                </Button>
-              )}
+              settingCategory="StorageSettings"
+              modifyDescription={() => t('StorageSettings.OrphanedCacheDesc')}
             />
             <PaperListItem
               title={t('StorageSettings.TempFilesName')}
