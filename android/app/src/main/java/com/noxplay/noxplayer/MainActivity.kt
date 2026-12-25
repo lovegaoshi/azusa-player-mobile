@@ -49,12 +49,34 @@ class MainActivity(
      * for react navigation;
      */
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupProfile.mark("activity_onCreate_start")
         val splashScreen = installSplashScreen()
         super.onCreate(null)
+        StartupProfile.markOnce("activity_onCreate_after_super")
+        // First time the framework tries to draw the content view (RN root
+        // view is already set by the delegate during super.onCreate).
+        val profileContent: View = findViewById(android.R.id.content)
+        profileContent.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    StartupProfile.markOnce("first_content_predraw_attempt")
+                    profileContent.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            }
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12+: the system splash screen stays up until RN is ready,
             // then dismisses itself with the default platform animation.
-            splashScreen.setKeepOnScreenCondition { !loadedRN }
+            // First time the condition goes false is when the system is free
+            // to dismiss (it polls this on the next frame). NB: in DEBUG
+            // builds loadedRN defaults to true, so this fires immediately
+            // and does not reflect real JS load time — profile release.
+            splashScreen.setKeepOnScreenCondition {
+                val keep = !loadedRN
+                if (!keep) StartupProfile.markOnce("splash_system_condition_false")
+                keep
+            }
         } else {
             // Android 11 and below: hold the first draw so the themed launch
             // window (app icon) stays visible until RN is ready, then draw.
@@ -63,6 +85,7 @@ class MainActivity(
                 object : ViewTreeObserver.OnPreDrawListener {
                     override fun onPreDraw(): Boolean {
                         return if (loadedRN) {
+                            StartupProfile.markOnce("splash_system_condition_false")
                             content.viewTreeObserver.removeOnPreDrawListener(this)
                             true
                         } else {
@@ -74,6 +97,7 @@ class MainActivity(
         }
         volumeListener = APMVolumeListener(::emit)
         registerReceiver(volumeListener, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
+        StartupProfile.markOnce("activity_onCreate_end")
     }
 
     @SuppressLint("VisibleForTests")
@@ -108,7 +132,23 @@ class MainActivity(
         private val mActivity = activity
 
         override fun onCreate(savedInstanceState: Bundle?) {
+            StartupProfile.markOnce("delegate_onCreate_start")
             super.onCreate(savedInstanceState)
+            StartupProfile.markOnce("delegate_onCreate_end")
+        }
+
+        // Creates the surface (kicks off ReactInstance init on a background
+        // thread, which loads and executes the JS bundle) and sets the
+        // ReactRootView as the activity content view.
+        override fun loadApp(appKey: String?) {
+            StartupProfile.markOnce("delegate_loadApp_start")
+            super.loadApp(appKey)
+            StartupProfile.markOnce("delegate_loadApp_end")
+        }
+
+        override fun onResume() {
+            StartupProfile.markOnce("delegate_onResume")
+            super.onResume()
         }
 
         override fun getLaunchOptions(): Bundle {
@@ -135,6 +175,7 @@ class MainActivity(
      * (aka React 18) with two boolean flags.
      */
     override fun createReactActivityDelegate(): ReactActivityDelegate {
+        StartupProfile.markOnce("create_react_activity_delegate")
         return ReactActivityDelegateWrapper(
             this, BuildConfig.IS_NEW_ARCHITECTURE_ENABLED, APMReactActivityDelegate(
                 this,
@@ -143,7 +184,13 @@ class MainActivity(
         )
     }
 
+    override fun onResume() {
+        StartupProfile.markOnce("activity_onResume")
+        super.onResume()
+    }
+
     override fun onStart() {
+        StartupProfile.markOnce("activity_onStart")
         super.onStart()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return

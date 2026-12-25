@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { View, ScrollView } from 'react-native';
-import { useTranslation } from 'react-i18next';
 
 // eslint-disable-next-line import/no-unresolved
 import { APPSTORE, LOCKHASH } from '@env';
@@ -8,8 +7,6 @@ import { RenderSetting } from '../helpers/RenderSetting';
 import SettingListItem from '../helpers/SettingListItem';
 import useVersionCheck from '@hooks/useVersionCheck';
 import { SettingEntry } from '../helpers/SettingEntry';
-import NoxCache from '@utils/Cache';
-import useCleanCache from '@hooks/useCleanCache';
 import showLog from '../debug/Log';
 import { showDebugLog } from '../debug/DebugConsole';
 import { isAndroid, selfDestruct } from '@utils/RNUtils';
@@ -19,7 +16,6 @@ import OTA from './OTA';
 import SetArtworkResButton from './SetArtworkResButton';
 import SetLogButton from './SetLogButton';
 import SetTanakaButton from './TanakaAmazingCommodities';
-import SetCacheButton from './SetCacheButton';
 
 const developerSettings: { [key: string]: SettingEntry } = {
   parseEmbeddedArtwork: {
@@ -59,9 +55,7 @@ export const Home = ({
   setCurrentSelectOption,
   setSelectVisible,
 }: HomeProps) => {
-  const { t } = useTranslation();
   const { checkVersion } = useVersionCheck();
-  const { orphanedCache, cleanOrphanedCache } = useCleanCache();
 
   return (
     <ScrollView>
@@ -128,32 +122,6 @@ export const Home = ({
       <SetArtworkResButton
         setCurrentSelectOption={setCurrentSelectOption}
         setSelectVisible={setSelectVisible}
-      />
-      <SetCacheButton
-        setCurrentSelectOption={setCurrentSelectOption}
-        setSelectVisible={setSelectVisible}
-      />
-      <SettingListItem
-        icon={Icons.clearcache}
-        settingName="ClearCache"
-        onPress={NoxCache.noxMediaCache.clearCache}
-        settingCategory="DeveloperSettings"
-        modifyDescription={() =>
-          t('DeveloperSettings.ClearCacheDesc2', {
-            val: NoxCache.noxMediaCache.cacheSize() || 0,
-          })
-        }
-      />
-      <SettingListItem
-        icon={Icons.clearOrphanCache}
-        settingName="ClearOrphanedCache"
-        onPress={cleanOrphanedCache}
-        settingCategory="DeveloperSettings"
-        modifyDescription={() =>
-          t('DeveloperSettings.ClearOrphanedCacheDesc2', {
-            val: orphanedCache.length,
-          })
-        }
       />
       <SetTanakaButton />
       {LOCKHASH && <OTA />}

@@ -19,6 +19,16 @@ interface POToken {
   streamingDataPoToken: string;
 }
 
+export interface NativeStartupMark {
+  event: string;
+  /** ms since the first native mark (MainApplication.onCreate). */
+  relMs: number;
+  /** SystemClock.elapsedRealtime() when the mark was recorded. */
+  elapsedMs: number;
+  /** System.currentTimeMillis() when the mark was recorded. */
+  wallMs: number;
+}
+
 export interface BeatEnergy {
   /** Beat timestamps in seconds. */
   beats: number[];
@@ -58,6 +68,8 @@ export interface Spec extends TurboModule {
 
   getPOToken: (videoId: string) => POToken;
   getPOTokenVisitor: (videoId: string, visitorData: string) => POToken;
+  /** Android cold-start bench marks recorded natively (StartupProfile). */
+  getStartupMarks: () => Promise<NativeStartupMark[]>;
 }
 
 export default TurboModuleRegistry.get<Spec>('NativeNoxModule');

@@ -12,7 +12,7 @@ import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTrackStore } from '@hooks/useActiveTrack';
-import { MinPlayerHeight } from './Constants';
+import { getArtworkMaxHeight, MinPlayerHeight } from './Constants';
 import { useNoxSetting } from '@stores/useApp';
 import { songResolveArtwork } from '@utils/mediafetch/resolveURL';
 import logger from 'utils/logger';
@@ -46,9 +46,13 @@ export default function MiniplayerArtwork({
   const [trackCarousel, setTrackCarousel] = useState<CarouselImageSource[]>([]);
   const playerSetting = useNoxSetting(state => state.playerSetting);
   const [albumArt, setAlbumArt] = useState<string | void>();
-  const width = viewWidth ?? Dimensions.get('window').width;
+  const dim = Dimensions.get('window');
+  const width = viewWidth ?? dim.width;
   const insets = useSafeAreaInsets();
-
+  // Height cap for the artwork; the width cap stays at the full view width.
+  // Equals the base height when the screen is tall enough (no clamp).
+  const artworkBaseHeight = width + insets.top;
+  const artworkMaxHeight = getArtworkMaxHeight(dim.height, artworkBaseHeight);
   const imgURI = playerSetting.hideCoverInMobile ? '' : (albumArt ?? '');
   const img = useImage(imgURI, {
     maxHeight:
@@ -85,6 +89,15 @@ export default function MiniplayerArtwork({
     return artworkWidth.value / width;
   });
 
+  // Vertical scale of the artwork container: follows the width scale until
+  // the scaled height reaches maxHeight, then stays capped while the width
+  // keeps growing to the full view width. Equals artworkScale when
+  // unclamped. Deliberately transform-only (no animated layout height):
+  // animating height relayouts the image every drag frame and it flashes.
+  const artworkScaleY = useDerivedValue(() => {
+    return Math.min(artworkScale.value, artworkMaxHeight / artworkBaseHeight);
+  });
+
   const expandDiff = useDerivedValue(
     () => miniplayerHeight.value - MinPlayerHeight,
   );
@@ -102,10 +115,21 @@ export default function MiniplayerArtwork({
     );
   });
 
+  // The width-based term anchors the artwork's top while it grows. Under a
+  // height clamp the container is scaled by artworkScaleY instead of
+  // artworkScale about its centre, which lowers its top by
+  // baseHeight * (artworkScale - artworkScaleY) / 2 compared to the
+  // unclamped position. Subtracting that offset keeps the top on exactly
+  // its unclamped trajectory for every miniplayerHeight. The offset is 0
+  // while unclamped.
   const artworkTranslateY = useDerivedValue(() => {
-    return Math.min(
-      95,
-      32 + (Math.max(0, expandDiff.value) - width - insets.top * 3) / 2,
+    const heightClampOffset =
+      (artworkBaseHeight * (artworkScaleY.value - artworkScale.value)) / 2;
+    return (
+      Math.min(
+        95,
+        32 + (Math.max(0, expandDiff.value) - width - insets.top * 3) / 2,
+      ) + heightClampOffset
     );
   });
   const artworkTranslateX = useDerivedValue(() => {
@@ -121,17 +145,26 @@ export default function MiniplayerArtwork({
       transform: [
         { translateX: artworkTranslateX.value },
         { translateY: artworkTranslateY.value },
-        { scale: artworkScale.value },
+        { scaleX: artworkScale.value },
+        { scaleY: artworkScaleY.value },
       ],
       borderRadius: borderRadius.value,
     };
   });
 
+  // Counteracts the container's capped scaleY on the image content alone,
+  // so the image is cropped by the container's overflow: 'hidden' into the
+  // wide banner instead of being squashed vertically. (The seek zones stay
+  // outside this wrapper so their hit area remains the banner bounds.)
+  const artworkContentStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: artworkScale.value / artworkScaleY.value }],
+  }));
+
   const onImagePress = () => {
     if (miniplayerHeight.value === MinPlayerHeight) {
       return expand();
     }
-    if (artworkScale.value === 1 && !lrcVisible) {
+    if (artworkScale.value >= 1 && !lrcVisible) {
       return onPress();
     }
   };
@@ -185,26 +218,28 @@ export default function MiniplayerArtwork({
           animatedStyle,
         ]}
       >
-        {playerSetting.artworkCarousel ? (
-          <HorizontalCarousel
-            images={trackCarousel}
-            imgStyle={{ width, height: width + 50 }}
-            paddingVertical={50}
-            callback={i =>
-              i === -1 ? performSkipToNext() : performSkipToPrevious()
-            }
-            active={track !== undefined && !lrcVisible}
-            opacity={artworkOpacity}
-          />
-        ) : (
-          !playerSetting.hideCoverInMobile && (
-            <AnimatedExpoImage
-              style={[styles.flex, imageOpacityStyle]}
-              source={img}
-              transition={500}
+        <Animated.View style={[styles.flex, artworkContentStyle]}>
+          {playerSetting.artworkCarousel ? (
+            <HorizontalCarousel
+              images={trackCarousel}
+              imgStyle={{ width, height: width + 50 }}
+              paddingVertical={50}
+              callback={i =>
+                i === -1 ? performSkipToNext() : performSkipToPrevious()
+              }
+              active={track !== undefined && !lrcVisible}
+              opacity={artworkOpacity}
             />
-          )
-        )}
+          ) : (
+            !playerSetting.hideCoverInMobile && (
+              <AnimatedExpoImage
+                style={[styles.flex, imageOpacityStyle]}
+                source={img}
+                transition={500}
+              />
+            )
+          )}
+        </Animated.View>
         <ArtworkSeekZones
           width={width}
           artworkScale={artworkScale}

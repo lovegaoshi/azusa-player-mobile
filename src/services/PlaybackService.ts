@@ -32,6 +32,12 @@ import {
   APMProgressCallback,
 } from './APMPlayback';
 import { eventListeners, Events } from './events';
+import { startupMark } from '@utils/startupProfile';
+
+// This module (and its whole import graph) has now been evaluated. Reaching
+// here via index.js means useSetupPlayer's top-level appStartupInit is
+// already running concurrently.
+startupMark('playback_service_module_loaded');
 
 const { getState } = noxPlayingList;
 const { setState } = appStore;
@@ -131,6 +137,10 @@ export async function additionalPlaybackService({
 }
 
 export async function PlaybackService() {
+  // Invoked by TrackPlayer native when the playback service binds (during
+  // TrackPlayer.setupPlayer in SetupService), not at registerPlaybackService
+  // time in index.js.
+  startupMark('playback_service_fn_start');
   DeviceEventEmitter.addListener(
     'APMVolume',
     (e: { volume: number }) =>
@@ -271,7 +281,11 @@ export async function PlaybackService() {
       setState({ animatedVolumeChangedCallback: () => undefined });
     });
   }
+  startupMark('playback_service_awaiting_appStartupInit');
   await appStartupInit;
+  startupMark('playback_service_after_appStartupInit');
   logger.debug('[APM] default playback service initialized and registered');
+  startupMark('playback_service_fn_end_listeners_registered');
+  // Never resolves by design: keeps the service alive for the process life.
   return new Promise(() => {});
 }

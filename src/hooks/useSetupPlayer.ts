@@ -21,12 +21,18 @@ import { TPPlay } from '@stores/RNObserverStore';
 import NativeNoxModule from '@specs/NativeNoxModule';
 import { setupCarplayTemplate } from './usePlaybackCarplay';
 import ytClient from '@utils/mediafetch/ytbi';
+import { startupMark } from '@utils/startupProfile';
 // eslint-disable-next-line import/no-unresolved
 import { MAESTRO } from '@env';
 
 const initializePlayer = async (safeMode = false) => {
+  startupMark('initialize_player_start');
   await migrate(sqldb, migrations);
+  startupMark('initialize_player_after_drizzle_migrate');
   await APMMigration();
+  startupMark('initialize_player_after_apm_migration');
+  const playerObject = await initPlayerObject(safeMode);
+  startupMark('initialize_player_after_initPlayerObject');
   const {
     playlists,
     currentPlayingID,
@@ -34,7 +40,8 @@ const initializePlayer = async (safeMode = false) => {
     lastPlayDuration,
     playbackMode,
     currentPlayingList,
-  } = await initializeStores({ val: await initPlayerObject(safeMode) });
+  } = await initializeStores({ val: playerObject });
+  startupMark('initialize_player_after_initializeStores');
   const serviceOptions = {
     noInterruption: storedPlayerSetting.noInterruption,
     keepForeground: storedPlayerSetting.keepForeground,
@@ -47,6 +54,7 @@ const initializePlayer = async (safeMode = false) => {
     cropArtwork: storedPlayerSetting.cropArtwork,
   };
   await SetupService(serviceOptions);
+  startupMark('initialize_player_after_setupService');
   buildBrowseTree(playlists);
   storedPlayerSetting.inityt && ytClient().then(yt => yt.account.getInfo());
   cycleThroughPlaymode(
@@ -63,9 +71,15 @@ const initializePlayer = async (safeMode = false) => {
     serviceOptions.lastPlayDuration = 0;
   }
   await additionalPlaybackService(serviceOptions);
+  startupMark('initialize_player_after_additionalPlaybackService');
+  startupMark('initialize_player_end');
   return storedPlayerSetting;
 };
 
+// Top-level: starts initializePlayer() at module-load time, i.e. as soon as
+// this module is imported via App/PlaybackService — before index.js's body,
+// App's first render, or TrackPlayer registration have run.
+startupMark('appStartupInit_kicked_off');
 export const appStartupInit = initializePlayer();
 
 export default function useSetupPlayer({
@@ -85,11 +99,15 @@ export default function useSetupPlayer({
   useEffect(() => {
     let unmounted = false;
     (async () => {
+      startupMark('useSetupPlayer_effect_start');
       const isRNLoaded = NativeNoxModule?.isRNLoaded?.();
       if (!vip) {
+        // Flips loadedRN in MainActivity, releasing the system splashscreen.
+        startupMark('loadRN_called_releases_system_splash');
         NativeNoxModule?.loadRN?.();
       }
       await appStartupInit;
+      startupMark('useSetupPlayer_appStartupInit_resolved');
       const storedPlayerSetting =
         intentData === IntentData.SafeMode
           ? await initializePlayer(true)
@@ -109,6 +127,7 @@ export default function useSetupPlayer({
       !MAESTRO && checkVersion(true, storedPlayerSetting);
       setTrack(await TrackPlayer.getActiveTrack());
       if (unmounted) return;
+      startupMark('player_ready_about_to_set');
       setPlayerReady(true);
       if (unmounted) return;
       checkPlayStoreUpdates();

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import MiniControls from './MiniControls';
-import { MinPlayerHeight } from './Constants';
+import { getArtworkMaxHeight, MinPlayerHeight } from './Constants';
 import TrackAlbumArt from './Artwork';
 import PlayerTopInfo from './PlayerTopInfo';
 import { styles } from '../style';
@@ -22,6 +22,7 @@ import Lrc from './Lrc';
 import ProgressBar from './ProgressBar';
 import { useNoxSetting } from '@stores/useApp';
 import { useMiniplayerHeight } from '@contexts/MiniPlayerHeightContext';
+import { startupMark } from '@utils/startupProfile';
 
 const SnapToRatio = 0.15;
 
@@ -35,11 +36,19 @@ export default function MiniplayerView({
   viewWidth,
   draggingEnabled = true,
 }: Props) {
+  startupMark('miniplayer_first_render');
   const [lrcVisible, setLrcVisible] = React.useState(false);
   const insets = useSafeAreaInsets();
   const dim = Dimensions.get('window');
   const width = viewWidth ?? dim.width;
   const height = dim.height + insets.top + insets.bottom;
+  // When the artwork height is clamped (see Artwork.tsx), everything below
+  // it shifts up by the clamped amount so it stays just under the artwork
+  // instead of under where the full-height artwork would have ended. Zero
+  // when unclamped (artworkMaxHeight === artworkBaseHeight).
+  const artworkBaseHeight = width + insets.top;
+  const artworkMaxHeight = getArtworkMaxHeight(dim.height, artworkBaseHeight);
+  const artworkClampDelta = artworkBaseHeight - artworkMaxHeight;
   const miniplayerHeight = useMiniplayerHeight();
   const artworkOpacity = useSharedValue(1);
   const initHeight = useSharedValue(0);
@@ -51,11 +60,17 @@ export default function MiniplayerView({
   const sliding = useNoxSetting(state => state.miniProgressSliding);
 
   const opacityVisible = useDerivedValue(() => {
-    const opacityLevel = width + 50;
+    // Keyed off the (possibly clamped) artwork height rather than the full
+    // width, so the controls/track info fade in as soon as the clamped
+    // artwork is passed instead of waiting for the full-height point.
+    // Identical to the original width-based values when unclamped, since
+    // artworkMaxHeight - insets.top === width then.
+    const artworkSize = artworkMaxHeight - insets.top;
+    const opacityLevel = artworkSize + 50;
     if (miniplayerHeight.value > opacityLevel) {
       return Math.min(
         1,
-        ((miniplayerHeight.value - opacityLevel) / (height - width)) * 2,
+        ((miniplayerHeight.value - opacityLevel) / (height - artworkSize)) * 2,
       );
     }
     return 0;
@@ -167,6 +182,8 @@ export default function MiniplayerView({
   }, [miniplayerVisibleCounter]);
 
   useEffect(() => {
+    // Runs after commit, unlike the render-body mark above.
+    startupMark('miniplayer_first_commit_effect');
     useNoxSetting.setState({ collapse, expand });
   }, []);
 
@@ -214,11 +231,11 @@ export default function MiniplayerView({
         <TrackInfo
           opacity={opacityVisible}
           artworkOpacity={artworkOpacity}
-          style={{ width: '100%', top: width + 33 }}
+          style={{ width: '100%', top: width + 33 - artworkClampDelta }}
         />
         <PlayerControls
           opacity={opacityVisible}
-          style={{ width: '100%', top: width + 28 }}
+          style={{ width: '100%', top: width + 28 - artworkClampDelta }}
         />
       </Animated.View>
     </GestureDetector>
