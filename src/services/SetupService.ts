@@ -6,6 +6,7 @@ import TrackPlayer, {
 import { initRNTPOptions } from '../utils/RNTPUtils';
 import appStore from '@stores/appStore';
 import { initAA } from '@stores/useAndroidAuto';
+import { startupMark } from '@utils/startupProfile';
 
 const { setState } = appStore;
 
@@ -37,6 +38,7 @@ export const SetupService = async ({
   loudnessEnhance = 0,
   cropArtwork = 1,
 }: Partial<NoxStorage.PlayerSettingDict>) => {
+  startupMark('setup_service_start');
   await setupPlayer({
     crossfade: crossfade !== 0,
     autoHandleInterruptions: noInterruption ? false : true,
@@ -61,4 +63,5 @@ export const SetupService = async ({
   await TrackPlayer.setLoudnessEnhance(loudnessEnhance);
   await TrackPlayer.setEqualizerPreset(eqPreset);
   initAA();
+  startupMark('setup_service_end');
 };

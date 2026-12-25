@@ -18,6 +18,7 @@ import { ScreenIcons } from '@enums/Icons';
 import NoxBottomTab from './bottomtab/View';
 import NoxMiniPlayer from './miniplayer/View';
 import { useNoxSetting } from '@stores/useApp';
+import { startupMark } from '@utils/startupProfile';
 
 const HomeIcon = () => <IconButton icon={ScreenIcons.HomeScreen} />;
 const ExploreIcon = () => <IconButton icon={ScreenIcons.ExploreScreen} />;
@@ -31,6 +32,7 @@ export const APMDrawer = ({
   MiniPlayer = () => undefined,
   alwaysShowBottomTab,
 }: Props) => {
+  startupMark('apm_portrait_drawer_first_render');
   const { t } = useTranslation();
   const Drawer = createDrawerNavigator();
   const gestureMode = useNoxSetting(state => state.gestureMode);

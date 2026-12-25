@@ -22,6 +22,7 @@ import Lrc from './Lrc';
 import ProgressBar from './ProgressBar';
 import { useNoxSetting } from '@stores/useApp';
 import { useMiniplayerHeight } from '@contexts/MiniPlayerHeightContext';
+import { startupMark } from '@utils/startupProfile';
 
 const SnapToRatio = 0.15;
 
@@ -35,6 +36,7 @@ export default function MiniplayerView({
   viewWidth,
   draggingEnabled = true,
 }: Props) {
+  startupMark('miniplayer_first_render');
   const [lrcVisible, setLrcVisible] = React.useState(false);
   const insets = useSafeAreaInsets();
   const dim = Dimensions.get('window');
@@ -180,6 +182,8 @@ export default function MiniplayerView({
   }, [miniplayerVisibleCounter]);
 
   useEffect(() => {
+    // Runs after commit, unlike the render-body mark above.
+    startupMark('miniplayer_first_commit_effect');
     useNoxSetting.setState({ collapse, expand });
   }, []);
 

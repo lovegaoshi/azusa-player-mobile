@@ -7,6 +7,7 @@ import { useEventListener } from 'expo';
 import { useTranslation } from 'react-i18next';
 
 import { randomChoice } from 'utils/utils';
+import { startupMark } from '@utils/startupProfile';
 import useTanakaAmazingCommodities from '@hooks/useTanakaAmazingCommodities';
 import useAlert from '../dialogs/useAlert';
 import { clearStorage } from '@utils/ChromeStorageAPI';
@@ -76,6 +77,12 @@ interface Props {
   setIsSplashReady: (v: boolean) => void;
 }
 const AppOpenSplash = ({ setIsSplashReady }: Props) => {
+  startupMark('js_splash_first_render');
+  // Single funnel for all splash-dismiss paths (image timer / Tanaka video end).
+  const onSplashReady = (v: boolean) => {
+    if (v) startupMark('js_splash_anim_ready_setIsSplashReady_true');
+    setIsSplashReady(v);
+  };
   const { tanaka, initialized } = useTanakaAmazingCommodities();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -92,14 +99,14 @@ const AppOpenSplash = ({ setIsSplashReady }: Props) => {
         return (
           <TanakaAmazingCommodities
             url={tanaka}
-            onEnd={() => setIsSplashReady(true)}
+            onEnd={() => onSplashReady(true)}
           />
         );
       }
     // @eslint-disable-next-line no-fallthrough
     case SplashType.Image:
     default:
-      setTimeout(() => setIsSplashReady(true), 1);
+      setTimeout(() => onSplashReady(true), 1);
       return (
         <Image
           source={randomSplash[1]() as number}

@@ -32,6 +32,7 @@ import com.nativenoxmodule.dsp.beatEnergy
 import com.nativenoxmodule.dsp.beatRoot
 import com.noxplay.noxplayer.BuildConfig
 import com.noxplay.noxplayer.MainActivity
+import com.noxplay.noxplayer.StartupProfile
 import com.noxplay.noxplayer.potoken.PoTokenProvider
 import com.noxplay.noxplayer.potoken.PoTokenResult
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,12 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
 
     override fun getName() = NAME
     private val poTokenProvider = PoTokenProvider(reactContext)
+
+    init {
+        // Native modules are constructed during ReactInstance init, before
+        // the JS bundle executes — a useful mid-gap marker.
+        StartupProfile.markOnce("native_nox_module_constructed")
+    }
 
     private fun getActivity(): MainActivity? {
         return reactApplicationContext.currentActivity as MainActivity?
@@ -245,7 +252,26 @@ class NativeNoxModule(reactContext: ReactApplicationContext) : NativeNoxModuleSp
         }
     }
 
+    override fun getStartupMarks(promise: Promise) {
+        try {
+            val results = WritableNativeArray()
+            for (mark in StartupProfile.getMarks()) {
+                val map = WritableNativeMap()
+                map.putString("event", mark.event)
+                map.putDouble("relMs", mark.relMs.toDouble())
+                map.putDouble("elapsedMs", mark.elapsedMs.toDouble())
+                map.putDouble("wallMs", mark.wallMs.toDouble())
+                results.pushMap(map)
+            }
+            promise.resolve(results)
+        } catch (e: Exception) {
+            promise.reject(e)
+        }
+    }
+
     override fun loadRN() {
+        // The JS call that flips loadedRN and lets the system splash dismiss.
+        StartupProfile.markOnce("splash_loadRN_called_from_js")
         val activity = getActivity()
         activity?.loadedRN = true
     }

@@ -30,6 +30,7 @@ import {
 } from './components/styles/Theme';
 import APMContext from './contexts/APMContext';
 import HookEmptyComponent from './HookEmptyComponent';
+import { startupMark } from '@utils/startupProfile';
 
 if (TRACKING) {
   Sentry.init({
@@ -61,6 +62,7 @@ const useSplash = (duration = 1000) => {
 };
 
 export default function App(appProps: NoxComponent.AppProps) {
+  startupMark('app_first_render');
   const { vip } = useSetupVIP();
   const isSplashReady = useSplash(
     __DEV__ || appProps.intentData || vip ? 1 : 2500,
@@ -97,6 +99,7 @@ export default function App(appProps: NoxComponent.AppProps) {
   }, []);
 
   if (!(isPlayerReady && (initialURL || isSplashReady) && isSplashAnimReady)) {
+    startupMark('app_gate_blocking_js_splash_shown');
     return (
       <SafeAreaProvider>
         <View style={styles.screenContainer}>
@@ -105,6 +108,7 @@ export default function App(appProps: NoxComponent.AppProps) {
       </SafeAreaProvider>
     );
   }
+  startupMark('app_gate_open_main_ui_render');
   return (
     <FoldingFeatureProvider>
       <GestureHandlerRootView style={styles.gestureContainer}>
