@@ -136,17 +136,6 @@ function StorageSettingsContent({
       ]}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.refreshRow}>
-          <Button onPress={refresh} style={{ marginHorizontal: 16 }}>
-            {t('StorageSettings.Refresh')}
-          </Button>
-        </View>
-        {tempDir && (
-          <Text style={styles.pathText}>
-            {t('StorageSettings.DataFolderPath')}: {tempDir}
-          </Text>
-        )}
-
         {loading ? (
           <View style={styles.loading}>
             <Text>{t('StorageSettings.Loading')}</Text>
@@ -193,6 +182,16 @@ function StorageSettingsContent({
               )}
             />
           </>
+        )}{' '}
+        <View style={styles.refreshRow}>
+          <Button onPress={refresh} style={{ marginHorizontal: 16 }}>
+            {t('StorageSettings.Refresh')}
+          </Button>
+        </View>
+        {tempDir && (
+          <Text style={styles.pathText}>
+            {t('StorageSettings.DataFolderPath')}: {tempDir}
+          </Text>
         )}
       </ScrollView>
       {confirmDialog}
