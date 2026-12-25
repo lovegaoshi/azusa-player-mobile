@@ -53,13 +53,21 @@ export const startupProfileStore = createStore<{
     );
   },
   mergeNativeMarks: nativeMarks => {
+    if (!Array.isArray(nativeMarks)) return;
     const existing = new Set(
       get()
         .marks.filter(m => m.source === 'native')
         .map(m => m.event),
     );
     const fresh: StartupMark[] = nativeMarks
-      .filter(m => !existing.has(m.event))
+      .filter(
+        m =>
+          m &&
+          typeof m.event === 'string' &&
+          Number.isFinite(m.relMs) &&
+          Number.isFinite(m.wallMs) &&
+          !existing.has(m.event),
+      )
       .map(m => ({
         event: m.event,
         relMs: Math.round(m.relMs),
