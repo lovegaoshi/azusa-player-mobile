@@ -9,8 +9,15 @@ import { Canvas, Path, Rect, Skia, useClock } from 'react-native-skia';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { colord } from 'colord';
 
-import { SimpleProgressBar } from '@components/player/controls/ProgressBars/ProgressBar';
-import { extrapolatePosition } from '@components/player/controls/ProgressBars/waveMath';
+import WavyProgressBar from '@components/player/controls/ProgressBars/ProgressWavy';
+import {
+  extrapolatePosition,
+  normalizedEnergyAtPosition,
+  WAVE_SPEED_MAX,
+  WAVE_SPEED_MEAN,
+  WAVE_SPEED_MIN,
+  waveSpeedAtEnergyPosition,
+} from '@components/player/controls/ProgressBars/waveMath';
 import { PaperText as Text } from '@components/commonui/ScaledText';
 import { useTrackStore } from '@hooks/useActiveTrack';
 import { useNoxSetting } from '@stores/useApp';
@@ -33,6 +40,14 @@ import { seconds2MMSS } from 'utils/utils';
  * value extrapolated on the UI thread from the last useProgress tick
  * (same anchor+clock pattern as WavyAnimation), so playback ticks never
  * rebuild a path.
+ *
+ * The ProgressWavy bar at the bottom is the real bar, not the simple
+ * slider: its wave speed is driven by this same energy series via
+ * waveSpeedAtEnergyPosition, so the readout above it shows the exact
+ * speed WavyAnimation is using at the playhead (re-derived per tick,
+ * like the bar itself). With no usable energy series the bar falls
+ * back to its oscillating speed and the readout says so instead of
+ * inventing a number.
  */
 
 const PLOT_HEIGHT = 220;
@@ -192,6 +207,13 @@ export default function BeatEnergyPlot() {
 
   const hasData = beats.length > 0 || energies.length > 0;
 
+  // The exact speed ProgressWavy/WavyAnimation derives for the current
+  // position: per-song-normalized (dB, smoothed, p10-p90) local energy
+  // mapped onto [WAVE_SPEED_MIN, WAVE_SPEED_MAX]. Undefined = no usable
+  // energy series, in which case the bar oscillates instead.
+  const waveSpeed = waveSpeedAtEnergyPosition(energies, position);
+  const normalizedEnergy = normalizedEnergyAtPosition(energies, position);
+
   return (
     <View style={styles.container}>
       <Text variant="titleSmall">
@@ -272,7 +294,18 @@ export default function BeatEnergyPlot() {
           No beat/energy data stored for this song.
         </Text>
       )}
-      <SimpleProgressBar progressInterval={250} />
+      <Text variant="bodySmall">
+        {waveSpeed !== undefined
+          ? `wave speed: ${waveSpeed.toFixed(2)}×` +
+            (normalizedEnergy !== undefined
+              ? ` (normalized energy ${normalizedEnergy.toFixed(2)})`
+              : '') +
+            ` · range ${WAVE_SPEED_MIN.toFixed(2)}–${WAVE_SPEED_MAX.toFixed(2)}×`
+          : `wave speed: oscillating ${WAVE_SPEED_MIN.toFixed(2)}–${WAVE_SPEED_MAX.toFixed(2)}×` +
+            ` (mean ${WAVE_SPEED_MEAN.toFixed(2)}×, no energy series)`}
+        {!isPlaying ? ' · paused' : ''}
+      </Text>
+      <WavyProgressBar progressInterval={250} />
     </View>
   );
 }
