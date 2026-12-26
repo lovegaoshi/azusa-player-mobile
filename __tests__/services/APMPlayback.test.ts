@@ -111,7 +111,7 @@ it('distinguishes a source replacement from a repeat or another queue slot', () 
 
 it('restores the B cutoff without overriding an in-progress replacement seek', async () => {
   const song = { id: 'first' };
-  const track = { song, url: 'backup' };
+  const track = { song, url: 'backup', iosRestoresPosition: true };
   jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
   getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: 55 });
   progress.mockResolvedValue({ duration: 200 });
@@ -123,6 +123,22 @@ it('restores the B cutoff without overriding an in-progress replacement seek', a
   });
   expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
   expect(TPSeek).not.toHaveBeenCalled();
+});
+
+it('uses A on a manual reload even if the failed item stopped at 85 seconds', async () => {
+  const song = { id: 'first' };
+  const track = { song, url: 'manual', iosItemId: 'new-item' };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+  progress.mockResolvedValue({ duration: 200 });
+  await onAPMPlaybackActiveTrackChanged({
+    event: { track, lastTrack: { song, url: 'original' }, lastPosition: 85 },
+    setABRepeat,
+    setBRepeatDuration,
+    resumePlayback: false,
+  });
+  expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
+  expect(TPSeek).toHaveBeenCalledWith(50, 'new-item');
 });
 
 it('does not apply a pending seek to a newly active item before its change event arrives', async () => {

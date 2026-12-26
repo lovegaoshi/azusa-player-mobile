@@ -110,7 +110,7 @@ export const resolveUrl = async ({
       iosBiliCache:
         isIOS &&
         !!cachedUrl &&
-        !song.localPath &&
+        cachedUrl !== song.localPath &&
         song.source === Source.bilivideo,
       headers: customReqHeader(url.url),
       userAgent: DEFAULT_UA,

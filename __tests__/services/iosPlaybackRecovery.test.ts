@@ -235,7 +235,7 @@ it('continues past a rejected cached file without retrying it or losing the orig
   expect(player.seekTo).not.toHaveBeenCalled();
   player.getPlaybackState.mockResolvedValue({ state: State.Playing });
   await onIOSPlaybackReady();
-  expect(player.seekTo).toHaveBeenCalledWith(23);
+  expect(player.seekTo).toHaveBeenCalledWith(23, 'entry-2');
 });
 
 it('restores the position only once when the replacement is actually ready', async () => {
@@ -252,7 +252,7 @@ it('restores the position only once when the replacement is actually ready', asy
   player.getPlaybackState.mockResolvedValue({ state: State.Ready });
   await Promise.all([onIOSPlaybackReady(), onIOSPlaybackReady()]);
   expect(player.seekTo).toHaveBeenCalledTimes(1);
-  expect(player.seekTo).toHaveBeenCalledWith(23);
+  expect(player.seekTo).toHaveBeenCalledWith(23, 'entry-0');
 });
 
 it.each([NaN, Infinity, -1])(
@@ -497,7 +497,72 @@ it('retains the previous DASH alternatives when URL refresh returns a bad file',
   expect(query).not.toHaveBeenCalled();
   player.getPlaybackState.mockResolvedValue({ state: State.Ready });
   await onIOSPlaybackReady();
-  expect(player.seekTo).toHaveBeenCalledWith(85);
+  expect(player.seekTo).toHaveBeenCalledWith(85, 'entry-1');
+});
+
+it('will not issue an unguarded restore if the native ID is missing', async () => {
+  await loadIOSReplacement(
+    { track: { ...track, url: backup }, position: 85 },
+    track,
+  );
+  player.getActiveTrack.mockResolvedValue({
+    ...track,
+    url: backup,
+    iosItemId: undefined,
+  });
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  await onIOSPlaybackReady();
+  expect(player.seekTo).not.toHaveBeenCalled();
+});
+
+it.each([true, false])(
+  'tries HTML5 once after a progressive Bilibili response (initial cache %s)',
+  async cached => {
+    const direct = 'https://video.bilivideo.com/direct.mp4';
+    query
+      .mockResolvedValueOnce(response({ durl: [{ url: direct }] }))
+      .mockResolvedValueOnce(response({ durl: [{ url: mp4 }] }));
+    if (cached) loadCache.mockResolvedValueOnce('file:///cache/missing.mp3');
+    const initial = { ...track, ...(await resolveUrl({ song })) };
+    player.getActiveTrack.mockResolvedValue(initial);
+    if (cached) await recoverIOSPlayback(initial, error);
+    const progressive = cached ? acceptReplacement() : initial;
+    expect(progressive.url).toBe(direct);
+    expect(progressive.biliBackupUrls).toBeUndefined();
+    await recoverIOSPlayback(progressive, error);
+    expect(query.mock.calls[1]?.[0]).toContain('platform=html5');
+    const final = acceptReplacement();
+    expect(final.url).toBe(mp4);
+    await recoverIOSPlayback(final, error);
+    expect(query).toHaveBeenCalledTimes(2);
+  },
+);
+
+it('does not send an unrelated progressive source to the Bilibili API', async () => {
+  const other = {
+    ...track,
+    song: { ...song, source: 'other' },
+    biliBackupUrls: undefined,
+  };
+  player.getActiveTrack.mockResolvedValue(other);
+  await recoverIOSPlayback(other, error);
+  expect(query).not.toHaveBeenCalled();
+  expect(player.load).not.toHaveBeenCalled();
+});
+
+it('recognizes the selected cache even when a deleted download path remains', async () => {
+  const stale = { ...song, localPath: 'file:///documents/gone.mp3' };
+  loadCache.mockResolvedValue('file:///cache/selected.mp3');
+  const initial = {
+    ...track,
+    song: stale,
+    ...(await resolveUrl({ song: stale })),
+  };
+  expect(initial.iosBiliCache).toBe(true);
+  query.mockResolvedValue(response({ dash: { audio: [highQuality] } }));
+  player.getActiveTrack.mockResolvedValue(initial);
+  await recoverIOSPlayback(initial, error);
+  expect(acceptReplacement().url).toBe(primary);
 });
 
 it('resolves a fresh manifest for a rejected initial Bilibili cache hit', async () => {
@@ -548,6 +613,30 @@ it('honors data saver on cellular when an initial cache entry is lost', async ()
     await recoverIOSPlayback(local, error);
     expect(query).not.toHaveBeenCalled();
     expect(player.load).not.toHaveBeenCalled();
+  } finally {
+    settings.mockRestore();
+  }
+});
+
+it('uses an existing download under cellular data saver without fetching a mirror', async () => {
+  const { useNoxSetting } = jest.requireMock('../../src/stores/useApp');
+  const network = jest.requireMock('@react-native-community/netinfo');
+  const settings = jest
+    .spyOn(useNoxSetting, 'getState')
+    .mockReturnValue({ playerSetting: { dataSaver: true } });
+  network.fetch.mockResolvedValue({ type: 'cellular' });
+  try {
+    const pending = addDownloadPromise(
+      song,
+      Promise.resolve('/cache/done.mp3'),
+    );
+    loadCache
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue('file:///cache/done.mp3');
+    await recoverIOSPlayback(track, error);
+    await pending;
+    expect(query).not.toHaveBeenCalled();
+    expect(acceptReplacement().url).toBe('file:///cache/done.mp3');
   } finally {
     settings.mockRestore();
   }

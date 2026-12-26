@@ -8,6 +8,7 @@ import { logger } from '@utils/logger';
 import appStore from '@stores/appStore';
 import { useNoxSetting } from '@stores/useApp';
 import { TPSeek } from '@stores/RNObserverStore';
+import { Source } from '@enums/MediaFetch';
 
 const recoverable = new Set([
   'ios_track_unplayable',
@@ -22,6 +23,7 @@ interface Alternatives {
   backups?: string[];
   contentType?: string;
   triedCache: boolean;
+  tryHTML5: boolean;
   resolveRemote?: boolean;
 }
 
@@ -52,6 +54,7 @@ const alternativesFor = (track: Track, triedCache = false): Alternatives => ({
   backups: track.biliBackupUrls,
   contentType: track.contentType,
   triedCache,
+  tryHTML5: track.song?.source === Source.bilivideo || !!track.biliBackupUrls,
 });
 
 const validPosition = (position: number) =>
@@ -102,13 +105,14 @@ export const onIOSPlaybackReady = async () => {
   ]);
   if (
     pending !== replacement ||
+    !active?.iosItemId ||
     (state !== State.Ready && state !== State.Playing) ||
     !isSameSource(active, pending.track)
   )
     return;
   // Invalidate any concurrent Ready/Playing handler that read the old value.
   replacement = { ...pending, position: 0 };
-  await TPSeek(pending.position);
+  await TPSeek(pending.position, active.iosItemId);
 };
 
 const cachedSource = async (
@@ -133,7 +137,6 @@ const remoteSource = async (
     // This song was originally resolved from the disk cache. Bypass the
     // same cache entry to obtain a fresh DASH manifest just once.
     options.resolveRemote = false;
-    options.backups = [];
     try {
       const source = await fetchVideoPlayUrlPromise(params);
       options.backups = source.biliBackupUrls;
@@ -148,10 +151,10 @@ const remoteSource = async (
     options.backups = biliBackupUrls;
     return { url, biliBackupUrls, contentType: options.contentType };
   }
-  if (options.backups) {
+  if (options.tryHTML5) {
     // Consume the last attempt before the request, even if it rejects.
     // A progressive MP4 is also usable on iOS 16 without a MIME override.
-    options.backups = undefined;
+    options.tryHTML5 = false;
     try {
       return await fetchVideoPlayUrlPromise({ ...params, iOS: true });
     } catch {
@@ -168,13 +171,13 @@ const nextSource = async (
   const download = appStore.getState().downloadPromiseMap[song.id];
   const cached = await cachedSource(song, options);
   if (cached) return cached;
-  if (
+  const localOnly =
     useNoxSetting.getState().playerSetting.dataSaver &&
-    (await getNetwork()).type === 'cellular'
-  )
-    return;
-  const source = await remoteSource(song, options);
-  if (source) return source;
+    (await getNetwork()).type === 'cellular';
+  if (!localOnly) {
+    const source = await remoteSource(song, options);
+    if (source) return source;
+  }
   if (download && !options.triedCache) {
     await download;
     return cachedSource(song, options);
@@ -228,7 +231,7 @@ const attemptFor = (track: Track) => {
     return {
       track,
       position: 0,
-      alternatives: { triedCache: true, resolveRemote: true },
+      alternatives: { triedCache: true, tryHTML5: true, resolveRemote: true },
     };
   }
 };

@@ -10,8 +10,9 @@ const store = create<Store>(() => ({ RNTPPlay: 0, RNTPSeek: 0 }));
 
 export default store;
 
-export const TPSeek = (position: number) => {
+export const TPSeek = (position: number, iosItemId?: string) => {
   store.setState(v => ({ RNTPSeek: v.RNTPSeek + 1 }));
+  if (iosItemId) return TrackPlayer.seekTo(position, iosItemId);
   return TrackPlayer.seekTo(position);
 };
 export const TPPlay = () => {

@@ -294,19 +294,19 @@ export const onAPMPlaybackActiveTrackChanged = async ({
       ? newABRepeat.resumePlayback
       : undefined;
   if (newABRepeat.b === 1 && !(resume ?? newABRepeat.a)) return;
-  // The immediately preceding source can fail at zero while recovery
-  // still owns the original position from an earlier source.
-  const restoringPosition =
-    replaced && (event.lastPosition > 0 || event.track?.iosRestoresPosition);
+  // A manual reload may have a positive lastPosition but no pending seek.
+  const restoringPosition = replaced && event.track?.iosRestoresPosition;
+  const iosItemId = event.track?.iosItemId;
   pendingRepeat = {
     songId: song.id,
-    iosItemId: event.track?.iosItemId,
+    iosItemId,
     apply: trackDuration => {
       setBRepeatDuration(newABRepeat.b * trackDuration);
       const trackSeekTo = resume ?? trackDuration * newABRepeat.a;
       if (!trackSeekTo || restoringPosition) return;
       logger.debug(`[ABRepeat] skipping forward to ${trackSeekTo}`);
-      TPSeek(trackSeekTo);
+      if (iosItemId) TPSeek(trackSeekTo, iosItemId);
+      else TPSeek(trackSeekTo);
     },
   };
   // Ready may already have fired while reading the repeat settings.

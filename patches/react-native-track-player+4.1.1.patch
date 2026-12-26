@@ -22,14 +22,20 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Tra
 diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
 --- a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
 +++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
-@@ -358,3 +358,5 @@
+@@ -9,2 +9,3 @@
+ import Foundation
++import AVFoundation
+ import MediaPlayer
+@@ -358,3 +359,7 @@
 
 -        guard let track = Track(dictionary: trackDict) else {
 +        var request = trackDict
 +        let expected = request.removeValue(forKey: "iosExpectedItemId")
++        // A manual reload may copy the previous entry's metadata.
++        if expected == nil { request.removeValue(forKey: "iosRestoresPosition") }
 +        guard let track = Track(dictionary: request) else {
              reject("invalid_track_object", "Track is missing a required key", nil)
-@@ -363,3 +365,15 @@
+@@ -363,3 +368,15 @@
 
 -        player.load(item: track)
 +        if let expected = expected {
@@ -46,16 +52,79 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPla
 +            player.load(item: track)
 +        }
          resolve(player.currentIndex)
-@@ -430,3 +444,5 @@
+@@ -430,3 +447,5 @@
          print("Skipping to track:", index)
 -        try? player.jumpToItem(atIndex: index, playWhenReady: player.playerState == .playing)
 +        // A failed or buffering item can still have playWhenReady set.
 +        // Preserve that intent as well as an explicit pause during a skip.
 +        try? player.jumpToItem(atIndex: index)
 
+@@ -527,2 +546,19 @@
+         resolve(NSNull())
++    }
++
++    // Capture the concrete AVPlayerItem between identity checks. A skip
++    // after the second check cannot redirect an item-specific seek.
++    @objc(seekToItem:expectedItemId:resolver:rejecter:)
++    public func seekToItem(time: Double, expectedItemId: String, resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) {
++        if (rejectWhenNotInitialized(reject: reject)) { return }
++        defer { resolve(NSNull()) }
++        guard time.isFinite, time >= 0,
++              let active = player.currentItem as? Track, active.playbackItemID == expectedItemId,
++              let item = player.wrapper.currentItem, item.status == .readyToPlay,
++              (player.currentItem as? Track) === active else { return }
++        let target = CMTime(seconds: time, preferredTimescale: 1000)
++        item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self, weak item] finished in
++            guard let self = self, let item = item, self.player.wrapper.currentItem === item else { return }
++            self.player.AVWrapper(seekTo: time, didFinish: finished)
++        }
+     }
+diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm b/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm
+--- a/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm
++++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm
+@@ -248,2 +248,6 @@
+
++- (void)seekToItem:(double)position expectedItemId:(nonnull NSString *)expectedItemId resolve:(nonnull RCTPromiseResolveBlock)resolve reject:(nonnull RCTPromiseRejectBlock)reject {
++    [trackPlayer seekToItem:position expectedItemId:expectedItemId resolver:resolve rejecter:reject];
++}
++
+ @end
 diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
 --- a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
 +++ b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
+@@ -57,19 +57,19 @@
+-    var _state: AVPlayerWrapperState = AVPlayerWrapperState.idle
++    // Queue operations read state under the item lock. Never make that
++    // read wait for a state notification: the delegate also reads the queue.
++    private let stateLock = NSLock()
++    private var _state: AVPlayerWrapperState = .idle
+     var state: AVPlayerWrapperState {
+         get {
+-            var state: AVPlayerWrapperState!
+-            stateQueue.sync {
+-                state = _state
+-            }
+-
+-            return state
++            stateLock.lock()
++            defer { stateLock.unlock() }
++            return _state
+         }
+         set {
++            stateLock.lock()
++            defer { stateLock.unlock() }
++            guard _state != newValue else { return }
++            _state = newValue
++            // Enqueue in write order, without waiting for delegate code.
+             stateQueue.async(flags: .barrier) { [weak self] in
+-                guard let self = self else { return }
+-                let currentState = self._state
+-                if (currentState != newValue) {
+-                    self._state = newValue
+-                    self.delegate?.AVWrapper(didChangeState: newValue)
+-                }
++                self?.delegate?.AVWrapper(didChangeState: newValue)
+             }
 @@ -225,4 +225,4 @@
      private func playbackFailed(error: AudioPlayerError.PlaybackError) {
 +        self.playbackError = error
@@ -91,3 +160,40 @@ diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/Swi
 +    }
 +
      /**
+diff --git a/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts b/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
+--- a/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
++++ b/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
+@@ -143,3 +143,3 @@
+  */
+-export declare function seekTo(position: number): Promise<void>;
++export declare function seekTo(position: number, iosItemId?: string): Promise<void>;
+ /**
+diff --git a/node_modules/react-native-track-player/lib/src/trackPlayer.js b/node_modules/react-native-track-player/lib/src/trackPlayer.js
+--- a/node_modules/react-native-track-player/lib/src/trackPlayer.js
++++ b/node_modules/react-native-track-player/lib/src/trackPlayer.js
+@@ -209,3 +209,6 @@
+  */
+-export async function seekTo(position) {
++export async function seekTo(position, iosItemId) {
++    if (Platform.OS === 'ios' && iosItemId !== undefined) {
++        return TrackPlayer.seekToItem?.(position, iosItemId);
++    }
+     return TrackPlayer.seekTo(position);
+diff --git a/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts b/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts
+--- a/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts
++++ b/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts
+@@ -19,2 +19,3 @@
+   seekTo(position: number): Promise<void>;
++  seekToItem?(position: number, expectedItemId: string): Promise<void>;
+   seekBy(offset: number): Promise<void>;
+diff --git a/node_modules/react-native-track-player/src/trackPlayer.ts b/node_modules/react-native-track-player/src/trackPlayer.ts
+--- a/node_modules/react-native-track-player/src/trackPlayer.ts
++++ b/node_modules/react-native-track-player/src/trackPlayer.ts
+@@ -328,3 +328,6 @@
+  */
+-export async function seekTo(position: number): Promise<void> {
++export async function seekTo(position: number, iosItemId?: string): Promise<void> {
++  if (Platform.OS === 'ios' && iosItemId !== undefined) {
++    return TrackPlayer.seekToItem?.(position, iosItemId);
++  }
+   return TrackPlayer.seekTo(position);
