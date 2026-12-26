@@ -1,0 +1,124 @@
+import TrackPlayer from 'react-native-track-player';
+
+import {
+  onAPMPlaybackActiveTrackChanged,
+  onAPMReady,
+} from '../../src/services/APMPlayback';
+import { getABRepeatNormalized } from '../../src/utils/db/sqlAPI';
+import { TPSeek } from '../../src/stores/RNObserverStore';
+
+jest.mock('react-native-track-player', () => ({
+  getProgress: jest.fn(),
+  getActiveTrack: jest.fn(),
+}));
+jest.mock('../../src/stores/useApp', () => ({}));
+jest.mock('../../src/stores/appStore', () => ({
+  getState: () => ({ setCurrentPlayingId: jest.fn() }),
+  setCurrentPlaying: jest.fn(),
+}));
+jest.mock('../../src/stores/playingList', () => ({ getState: jest.fn() }));
+jest.mock('../../src/stores/RNObserverStore', () => ({ TPSeek: jest.fn() }));
+jest.mock('../../src/utils/ChromeStorage', () => ({}));
+jest.mock('../../src/utils/RNTPUtils', () => ({}));
+jest.mock('../../src/utils/utils', () => ({}));
+jest.mock('../../src/utils/db/sqlAPI', () => ({
+  getABRepeatNormalized: jest.fn(),
+}));
+jest.mock('../../src/utils/ffmpeg/beatmatching', () => ({}));
+jest.mock('../../src/hooks/useTPControls', () => ({}));
+jest.mock('../../src/hooks/useTimer', () => ({}));
+jest.mock('../../src/utils/logger', () => ({ logger: { debug: jest.fn() } }));
+
+const getRepeat = getABRepeatNormalized as jest.Mock;
+const progress = TrackPlayer.getProgress as jest.Mock;
+const setABRepeat = jest.fn();
+const setBRepeatDuration = jest.fn();
+const change = (id?: string, resumePlayback = false) => {
+  const track = id ? { song: { id }, url: id } : undefined;
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  return onAPMPlaybackActiveTrackChanged({
+    event: {
+      lastPosition: 0,
+      track,
+    },
+    resumePlayback,
+    setABRepeat,
+    setBRepeatDuration,
+  });
+};
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  getRepeat.mockResolvedValue({ a: 0, b: 1, resumePlayback: -1 });
+  progress.mockResolvedValue({ duration: 0 });
+});
+
+it('does not poll for a duration on unplayable tracks without an AB selection', async () => {
+  await change('1242580337');
+  await onAPMReady();
+  expect(progress).not.toHaveBeenCalled();
+  expect(TPSeek).not.toHaveBeenCalled();
+  expect(setBRepeatDuration).toHaveBeenLastCalledWith(Infinity);
+});
+
+it('applies a deferred A/B range once, when a valid duration arrives', async () => {
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+  await change('first');
+  expect(TPSeek).not.toHaveBeenCalled();
+  progress.mockResolvedValueOnce({ duration: NaN });
+  await onAPMReady();
+  expect(TPSeek).not.toHaveBeenCalled();
+  progress.mockResolvedValue({ duration: 200 });
+  await Promise.all([onAPMReady(), onAPMReady()]);
+  expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
+  expect(TPSeek).toHaveBeenCalledTimes(1);
+  expect(TPSeek).toHaveBeenCalledWith(50);
+});
+
+it('uses a saved position when already ready and resume is enabled', async () => {
+  getRepeat.mockResolvedValue({ a: 0.25, b: 1, resumePlayback: 76 });
+  progress.mockResolvedValue({ duration: 200 });
+  await change('first', true);
+  await onAPMReady();
+  expect(TPSeek).toHaveBeenCalledTimes(1);
+  expect(TPSeek).toHaveBeenCalledWith(76);
+});
+
+it('cancels a pending seek on queue reset', async () => {
+  getRepeat.mockResolvedValue({ a: 0.5, b: 1, resumePlayback: -1 });
+  await change('first');
+  await change();
+  progress.mockResolvedValue({ duration: 200 });
+  await onAPMReady();
+  expect(TPSeek).not.toHaveBeenCalled();
+});
+
+it('does not apply a pending seek to a newly active item before its change event arrives', async () => {
+  getRepeat.mockResolvedValue({ a: 0.5, b: 1, resumePlayback: -1 });
+  await change('first');
+  progress.mockResolvedValue({ duration: 200 });
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue({
+    song: { id: 'second' },
+    url: 'second',
+  });
+  await onAPMReady();
+  expect(TPSeek).not.toHaveBeenCalled();
+});
+
+it('ignores a late AB lookup after a rapid track change', async () => {
+  let finish!: (value: unknown) => void;
+  getRepeat.mockReturnValueOnce(
+    new Promise(resolve => {
+      finish = resolve;
+    }),
+  );
+  const first = change('first');
+  await change('second');
+  finish({ a: 0.5, b: 0.8, resumePlayback: -1 });
+  await first;
+  progress.mockResolvedValue({ duration: 200 });
+  await onAPMReady();
+  expect(setABRepeat).toHaveBeenCalledTimes(1);
+  expect(setABRepeat).toHaveBeenCalledWith([0, 1]);
+  expect(TPSeek).not.toHaveBeenCalled();
+});

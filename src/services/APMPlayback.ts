@@ -19,13 +19,42 @@ import {
   getSongBeat,
 } from '@utils/db/sqlAPI';
 import { planBeatCrossfade } from '@utils/ffmpeg/beatmatching';
-import { execWhenTrue, r128gain2Volume } from 'utils/utils';
+import { r128gain2Volume } from 'utils/utils';
 import { getNextSong } from '@utils/RNTPUtils';
 import { TPSeek } from '@stores/RNObserverStore';
 import { setResumePlayback } from '@utils/db/sqlStorage';
 import { eventListeners, Events } from './events';
 
 const { getState } = noxPlayingList;
+
+// Loading can fail before AVPlayer ever publishes a duration. Keep at most
+// one seek, and let readiness/progress complete it instead of polling.
+let trackChange = 0;
+let pendingRepeat:
+  { songId: string; apply: (duration: number) => void } | undefined;
+
+const applyRepeat = (songId: string, duration: number) => {
+  if (
+    pendingRepeat?.songId !== songId ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  )
+    return;
+  const { apply } = pendingRepeat;
+  pendingRepeat = undefined;
+  apply(duration);
+};
+
+export const onAPMReady = async () => {
+  const repeat = pendingRepeat;
+  if (!repeat) return;
+  const [{ duration }, active] = await Promise.all([
+    TrackPlayer.getProgress(),
+    TrackPlayer.getActiveTrack(),
+  ]);
+  if (repeat === pendingRepeat && active?.song?.id === repeat.songId)
+    applyRepeat(repeat.songId, duration);
+};
 
 interface OnAPMProgress {
   event: PlaybackProgressUpdatedEvent;
@@ -67,8 +96,9 @@ export const onAPMProgress = async ({
   performSkipToNext,
 }: OnAPMProgress) => {
   const { fadeIntervalMs, fadeIntervalSec } = appStore.getState();
-  saveLastPlayDuration(event.position);
   const currentSongId = track?.song?.id ?? '';
+  applyRepeat(currentSongId, event.duration);
+  saveLastPlayDuration(event.position);
   resumePlayback && setResumePlayback(currentSongId, event.position);
   if (sbSkip) {
     return TPSeek(sbSkip);
@@ -227,32 +257,45 @@ export const onAPMPlaybackActiveTrackChanged = async ({
   resumePlayback,
   setBRepeatDuration,
 }: OnAPMPlaybackActiveTrackChanged) => {
-  const song = event.track?.song as NoxMedia.Song;
+  const change = ++trackChange;
+  pendingRepeat = undefined;
+  const song: NoxMedia.Song | undefined = event.track?.song;
   initSponsorBlock?.(song);
+  if (!song) {
+    appStore.getState().setCurrentPlayingId('');
+    return;
+  }
   const newABRepeat = await getABRepeatNormalized(song.id);
+  if (change !== trackChange) return;
   logger.debug(
     `[SongReady] logging ABRepeat as ${JSON.stringify(newABRepeat)}`,
   );
   setABRepeat([newABRepeat.a, newABRepeat.b]);
-  if (setCurrentPlaying(song) && !loadingTracker?.current) return;
+  const replaced =
+    event.lastTrack?.song?.id === song.id &&
+    event.lastTrack?.url !== event.track?.url;
+  if (setCurrentPlaying(song) && !loadingTracker?.current && !replaced) return;
   if (loadingTracker) {
     loadingTracker.current = false;
   }
-  execWhenTrue({
-    loopCheck: async () => (await TrackPlayer.getProgress()).duration !== 0,
-    executeFn: async () => {
-      const trackDuration = (await TrackPlayer.getProgress()).duration;
+  setBRepeatDuration(Infinity);
+  const resume =
+    resumePlayback && newABRepeat.resumePlayback !== -1
+      ? newABRepeat.resumePlayback
+      : undefined;
+  if (newABRepeat.b === 1 && !(resume ?? newABRepeat.a)) return;
+  pendingRepeat = {
+    songId: song.id,
+    apply: trackDuration => {
       setBRepeatDuration(newABRepeat.b * trackDuration);
-      const trackSeekTo =
-        resumePlayback && newABRepeat.resumePlayback !== -1
-          ? newABRepeat.resumePlayback
-          : trackDuration * newABRepeat.a;
-      if (trackSeekTo === 0) return;
+      const trackSeekTo = resume ?? trackDuration * newABRepeat.a;
+      if (!trackSeekTo || (replaced && event.lastPosition > 0)) return;
       logger.debug(`[ABRepeat] skipping forward to ${trackSeekTo}`);
       TPSeek(trackSeekTo);
     },
-    funcName: 'ABRepeat A seek',
-  });
+  };
+  // Ready may already have fired while reading the repeat settings.
+  await onAPMReady();
 };
 
 export const APMProgressCallback = async (

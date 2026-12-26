@@ -93,7 +93,7 @@ export const resolveUrl = async ({
           noBiliR128Gain: playerSetting.noBiliR128Gain,
         });
     logger.debug(
-      `[SongResolveURL] ${song.parsedName} is resolved to ${url.url}`,
+      `[SongResolveURL] ${song.parsedName} is resolved to ${url.url?.split('?')[0]}`,
     );
     if (url.loudness) {
       logger.debug(
@@ -103,6 +103,9 @@ export const resolveUrl = async ({
     }
     return {
       url: url.url,
+      // Clear DASH metadata when a reload replaces the remote track in place.
+      contentType: cachedUrl ? undefined : url.contentType,
+      biliBackupUrls: cachedUrl ? undefined : url.biliBackupUrls,
       headers: customReqHeader(url.url),
       userAgent: DEFAULT_UA,
       urlRefreshTimeStamp: Date.now(),

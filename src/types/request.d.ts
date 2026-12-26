@@ -70,13 +70,14 @@ declare global {
       referrer?: string;
       credentials?: RequestCredentials_;
     }
-    /**
-     * this interface denotes the parsed resolveURL object from each fetcher.
-     * TODO: refactor into below...
-     */
-
-    export interface ParsedNoxMediaURL {
+    interface PlaybackSource {
       url: string;
+      contentType?: string;
+      /** Only present for iOS Bilibili DASH audio, in failover order. */
+      biliBackupUrls?: string[];
+    }
+
+    export interface ParsedNoxMediaURL extends PlaybackSource {
       cover?: string;
       duration?: number;
       loudness?: number;
@@ -85,10 +86,9 @@ declare global {
     /**
      * this interface denotes the FINAL parsed resolveURL object.
      */
-    export interface ResolvedNoxMediaURL {
+    export interface ResolvedNoxMediaURL extends PlaybackSource {
       duration?: number;
       artwork?: string;
-      url: string;
       headers: {
         [key: string]: any;
       };

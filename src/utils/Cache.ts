@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import LRUCache from 'lru-cache';
 import RNFetchBlob from 'react-native-blob-util';
-import TrackPlayer from 'react-native-track-player';
 
 import { ffmpegToMP3, probeMetadata } from './ffmpeg/ffmpeg';
 import { addDownloadProgress, setFetchProgress } from '@stores/appStore';
@@ -14,7 +13,6 @@ import { validateFile, isIOS } from './RNUtils';
 import { displayDLProgress } from './download/notification';
 import { setNoxSkipSilence } from './ffmpeg/skipSilence';
 import { setNoxR128Gain } from './ffmpeg/r128RN';
-import { TPPlay } from '@stores/RNObserverStore';
 import { setNoxBeats } from './ffmpeg/beatmatching';
 
 interface OptionsProps {
@@ -34,6 +32,11 @@ interface SaveCacheMedia {
 }
 
 export const noxCacheKey = (song: NoxMedia.Song) => `${song.bvid}|${song.id}`;
+
+const hasDuration = async (path: string) => {
+  const duration = Number((await probeMetadata(path))?.duration);
+  return Number.isFinite(duration) && duration > 0;
+};
 
 // TODO: use this! Don't let functioanl programming get over you!
 class NoxMediaCache {
@@ -116,30 +119,28 @@ class NoxMediaCache {
       logger.warn('[Cache] failed to download to an actual path!');
       return;
     }
-    this.cache.set(noxCacheKey(song), finalPath);
-    addDownloadProgress(song, 100);
-    const probedResults = await probeMetadata(finalPath);
-    if (parseInt(probedResults?.duration ?? '') < 1) {
-      logger.warn('[Cache] cached results does not have a valid duration!');
-      RNFetchBlob.fs.unlink(finalPath).catch();
+    // A completed prefetch may belong to a different song. Only publish a
+    // playable file here; the playback service owns retries for the active item.
+    try {
+      const status = res.info().status;
+      if (status < 200 || status >= 300) throw new Error(`HTTP ${status}`);
+      if (!(await hasDuration(finalPath))) {
+        throw new Error('Invalid duration');
+      }
+      await parseR128Gain(finalPath);
+      if (isIOS) {
+        finalPath = await ffmpegToMP3({ fspath: finalPath });
+        if (!(await hasDuration(finalPath))) {
+          throw new Error('Invalid converted audio');
+        }
+      }
+    } catch {
+      logger.warn(`[Cache] could not prepare audio for ${song.id}`);
+      await RNFetchBlob.fs.unlink(finalPath).catch(() => undefined);
       return;
     }
-    await parseR128Gain(finalPath);
-    if (isIOS) {
-      finalPath = await ffmpegToMP3({ fspath: finalPath });
-      this.cache.set(noxCacheKey(song), finalPath);
-      const playbackState = await TrackPlayer.getPlaybackState();
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error
-      if (playbackState.error?.code === 'ios_failed_to_load_resource') {
-        logger.warn(
-          `iOS m4s playback error of ${song.parsedName}. loading cached mp3...`,
-        );
-        const currentTrack = await TrackPlayer.getActiveTrack();
-        await TrackPlayer.load({ ...currentTrack, url: finalPath });
-        TPPlay();
-      }
-    }
+    this.cache.set(noxCacheKey(song), finalPath);
+    addDownloadProgress(song, 100);
     this.dumpCache();
     return finalPath;
   };

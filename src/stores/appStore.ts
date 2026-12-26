@@ -112,12 +112,19 @@ export const addDownloadPromise = (
   song: NoxMedia.Song,
   downloadPromise: Promise<string | void>,
 ) => {
-  const newMap = {
-    ...appStore.getState().downloadPromiseMap,
-    [song.id]: downloadPromise,
-  };
-  appStore.setState({ downloadPromiseMap: newMap });
-  return downloadPromise;
+  const pending = downloadPromise
+    .catch(() => logger.warn(`[Cache] download failed for ${song.id}`))
+    .finally(() => {
+      const { downloadPromiseMap } = appStore.getState();
+      if (downloadPromiseMap[song.id] !== pending) return;
+      const remaining = { ...downloadPromiseMap };
+      delete remaining[song.id];
+      appStore.setState({ downloadPromiseMap: remaining });
+    });
+  appStore.setState(state => ({
+    downloadPromiseMap: { ...state.downloadPromiseMap, [song.id]: pending },
+  }));
+  return pending;
 };
 
 export const cacheResolvedURL = async (
@@ -132,9 +139,9 @@ export const cacheResolvedURL = async (
   ) {
     logger.debug(`[CacheResolveURL] ${song.parsedName} needs to be refetched.`);
     const result = await resolveURL(song);
-    appStore.setState({
-      cachedResolveURLMap: { ...cachedResolveURLMap, [song.id]: result },
-    });
+    appStore.setState(state => ({
+      cachedResolveURLMap: { ...state.cachedResolveURLMap, [song.id]: result },
+    }));
     return result;
   }
   return cachedResolvedURL;

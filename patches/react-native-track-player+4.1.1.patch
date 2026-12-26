@@ -1,0 +1,48 @@
+diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
+--- a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
++++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
+@@ -127,6 +127,12 @@ class Track: AudioItem, TimePitching, AssetOptionsProviding {
+         if let headers = headers {
+             options["AVURLAssetHTTPHeaderFieldsKey"] = headers
+         }
++        // Some DASH origins serve .m4s as application/octet-stream. Only use
++        // the explicit media type supplied by the stream resolver.
++        if #available(iOS 17.0, *),
++           let contentType = originalObject["contentType"] as? String, !contentType.isEmpty {
++            options[AVURLAssetOverrideMIMETypeKey] = contentType
++        }
+         if #available(iOS 16, *) {
+             if let userAgent = userAgent {
+                 // there is now an official, working way to set the user-agent for every request
+diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
+--- a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
++++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
+@@ -430,4 +430,6 @@
+         print("Skipping to track:", index)
+-        try? player.jumpToItem(atIndex: index, playWhenReady: player.playerState == .playing)
++        // A failed or buffering item can still have playWhenReady set.
++        // Preserve that intent as well as an explicit pause during a skip.
++        try? player.jumpToItem(atIndex: index)
+
+         // if an initialTime is passed the seek to it
+diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
+--- a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
++++ b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
+@@ -225,5 +225,5 @@
+     private func playbackFailed(error: AudioPlayerError.PlaybackError) {
+-        state = .failed
+         self.playbackError = error
++        state = .failed
+         self.delegate?.AVWrapper(failedWithError: error)
+     }
+@@ -314,5 +314,9 @@
+     func load(from url: URL, playWhenReady: Bool, options: [String: Any]? = nil) {
+-        self.playWhenReady = playWhenReady
++        // Reassigning true after a failure triggers didSet and reloads the
++        // rejected URL before this replacement has even been installed.
++        if self.playWhenReady != playWhenReady {
++            self.playWhenReady = playWhenReady
++        }
+         self.url = url
+         self.urlOptions = options
+         self.load()

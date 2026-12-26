@@ -30,8 +30,10 @@ import APMWidgetModule from '@specs/NativeWidgetModule';
 import {
   APMPlaybackActiveTrackChangedCallback,
   APMProgressCallback,
+  onAPMReady,
 } from './APMPlayback';
 import { eventListeners, Events } from './events';
+import { recoverIOSPlayback } from './iosPlaybackRecovery';
 import { startupMark } from '@utils/startupProfile';
 
 // This module (and its whole import graph) has now been evaluated. Reaching
@@ -96,6 +98,7 @@ export async function additionalPlaybackService({
     } else {
       useNoxSetting.getState().setImmediateShowPause(true);
     }
+    if (event.state === State.Ready) await onAPMReady();
     if (lastPlayedDuration.val && event.state === State.Ready) {
       if ((await TrackPlayer.getActiveTrack())?.song?.id === currentPlayingID) {
         logger.debug(
@@ -108,9 +111,10 @@ export async function additionalPlaybackService({
     if (event.state === State.Error) {
       const currTime = Date.now();
       const track = await TrackPlayer.getActiveTrack();
+      if (!track?.song) return;
       if (
-        currTime - track?.urlRefreshTimeStamp > 3600000 &&
-        track?.urlRefreshTimeStamp - refetchThrottleGuard > 10000
+        currTime - track.urlRefreshTimeStamp > 3600000 &&
+        track.urlRefreshTimeStamp - refetchThrottleGuard > 10000
       ) {
         try {
           const currentProgress = await TrackPlayer.getProgress();
@@ -118,19 +122,31 @@ export async function additionalPlaybackService({
           const song = track?.song as NoxMedia.Song;
           const updatedMetadata = await resolveAndCache({ song });
           const currentTrack = await TrackPlayer.getActiveTrack();
+          if (
+            currentTrack?.song?.id !== song.id ||
+            currentTrack?.url !== track.url ||
+            currentTrack.urlRefreshTimeStamp !== track.urlRefreshTimeStamp ||
+            (isIOS &&
+              (await TrackPlayer.getPlaybackState()).state !== State.Error)
+          )
+            return;
           await TrackPlayer.load({
             ...currentTrack,
             ...updatedMetadata,
             urlRefreshTimeStamp: currTime,
           });
-          await TPSeek(currentProgress.position);
-          TPPlay();
+          if (currentProgress.position > 0)
+            await TPSeek(currentProgress.position);
+          if (!isIOS) TPPlay();
           refetchThrottleGuard = currTime;
-        } catch (e) {
-          console.error('resolveURL failed', track, e);
+        } catch {
+          logger.warn(`[ResolveURL] failed to refresh ${track.song.id}`);
+          if (isIOS) await recoverIOSPlayback(track, event.error.code);
         }
-      } else if (event.error.message.toLowerCase().includes('ffmpeg')) {
+      } else if (event.error.message?.toLowerCase().includes('ffmpeg')) {
         TPPlay();
+      } else if (isIOS) {
+        await recoverIOSPlayback(track, event.error.code);
       }
     }
   });
@@ -183,16 +199,25 @@ export async function PlaybackService() {
       if (event.track?.song === undefined) return;
       const prevSongId = lastSeenSongId;
       lastSeenSongId = event.track.song.id;
-      await increasePlaybackCount(event.track.song.id);
+      // Replacing an unplayable URL in place isn't another play or a skip.
+      const sameItem =
+        isIOS &&
+        event.lastIndex === event.index &&
+        event.lastTrack?.song?.id === event.track.song.id;
+      if (!sameItem) await increasePlaybackCount(event.track.song.id);
       await useNoxSetting.getState().setCurrentPlayingId(event.track.song.id);
       if (playerErrored) {
-        resetResolvedURL(event.track.song, true);
+        resetResolvedURL(
+          event.track.song,
+          !isIOS || event.track.url.startsWith('file://'),
+        );
       }
       setState({ activeTrackPlayingId: event.track.song.id });
       // prefetch song only when there is no next item in queue!
       if (
+        !sameItem &&
         (await TrackPlayer.getActiveTrackIndex()) ===
-        (await TrackPlayer.getQueue()).length - 1
+          (await TrackPlayer.getQueue()).length - 1
       ) {
         const playerSetting = useNoxSetting.getState().playerSetting;
         const nextSong = getNextSong(event.track.song);

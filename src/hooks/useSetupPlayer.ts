@@ -63,14 +63,12 @@ const initializePlayer = async (safeMode = false) => {
 
   const currentQueue = getCurrentTPQueue();
   const findCurrentSong = currentQueue.find(val => val.id === currentPlayingID);
-  if (findCurrentSong) {
-    await TrackPlayer.add(await songlistToTracklist([findCurrentSong]));
-  } else {
-    currentQueue[0] &&
-      (await TrackPlayer.add(await songlistToTracklist([currentQueue[0]])));
-    serviceOptions.lastPlayDuration = 0;
-  }
+  if (!findCurrentSong) serviceOptions.lastPlayDuration = 0;
+  // AVPlayer may reject a source as soon as the first item is added.
   await additionalPlaybackService(serviceOptions);
+  const initialSong = findCurrentSong ?? currentQueue[0];
+  if (initialSong)
+    await TrackPlayer.add(await songlistToTracklist([initialSong]));
   startupMark('initialize_player_after_additionalPlaybackService');
   startupMark('initialize_player_end');
   return storedPlayerSetting;
