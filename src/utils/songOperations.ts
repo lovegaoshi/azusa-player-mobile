@@ -103,7 +103,7 @@ export const resolveUrl = async ({
     }
     return {
       url: url.url,
-      headers: customReqHeader(url.url),
+      headers: { ...url.headers, ...customReqHeader(url.url) },
       userAgent: DEFAULT_UA,
       urlRefreshTimeStamp: Date.now(),
       ...(url.cover && { artwork: url.cover }),

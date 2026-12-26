@@ -81,6 +81,9 @@ declare global {
       duration?: number;
       loudness?: number;
       perceivedLoudness?: number;
+      headers?: {
+        [key: string]: any;
+      };
     }
     /**
      * this interface denotes the FINAL parsed resolveURL object.
