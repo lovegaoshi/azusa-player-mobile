@@ -3,7 +3,10 @@ import TrackPlayer, { State, Track } from 'react-native-track-player';
 import {
   loadIOSReplacement,
   onIOSActiveTrackChanged,
+  onIOSPlaybackLoading,
+  onIOSPlaybackProgress,
   onIOSPlaybackReady,
+  ownsIOSRestore,
   recoverIOSPlayback,
 } from '../../src/services/iosPlaybackRecovery';
 import appStore, { addDownloadPromise } from '../../src/stores/appStore';
@@ -31,7 +34,7 @@ jest.mock('react-native-track-player', () => ({
 jest.mock('@react-native-community/netinfo', () => ({ fetch: jest.fn() }));
 jest.mock('../../src/stores/wbi', () => ({ wbiQuery: jest.fn() }));
 jest.mock('../../src/stores/useApp', () => ({
-  useNoxSetting: { getState: () => ({ playerSetting: {} }) },
+  useNoxSetting: { getState: jest.fn() },
 }));
 jest.mock('../../src/utils/RNUtils', () => ({ isIOS: true, isAndroid: false }));
 jest.mock('../../src/utils/Cache', () => ({
@@ -71,6 +74,14 @@ const track: Track = {
   biliBackupUrls: [backup],
   urlRefreshTimeStamp: 123,
 };
+const { useNoxSetting } = jest.requireMock('../../src/stores/useApp');
+const network = jest.requireMock('@react-native-community/netinfo');
+const enableDataSaver = (type = 'cellular') => {
+  useNoxSetting.getState.mockReturnValue({
+    playerSetting: { dataSaver: true },
+  });
+  network.fetch.mockResolvedValue({ type });
+};
 const player = jest.mocked(TrackPlayer);
 const loadCache = jest.mocked(cache.noxMediaCache.loadCacheMedia);
 const query = wbiQuery as jest.Mock;
@@ -93,6 +104,7 @@ const acceptReplacement = () => {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  useNoxSetting.getState.mockReturnValue({ playerSetting: {} });
   player.seekTo.mockResolvedValue(true);
   onIOSActiveTrackChanged();
   loadCache.mockResolvedValue(undefined);
@@ -632,49 +644,28 @@ it('never fetches a remote fallback for an explicit local file', async () => {
 });
 
 it('honors data saver on cellular when an initial cache entry is lost', async () => {
-  const { useNoxSetting } = jest.requireMock('../../src/stores/useApp');
-  const network = jest.requireMock('@react-native-community/netinfo');
-  const settings = jest
-    .spyOn(useNoxSetting, 'getState')
-    .mockReturnValue({ playerSetting: { dataSaver: true } });
-  network.fetch.mockResolvedValue({ type: 'cellular' });
-  try {
-    const local = {
-      ...track,
-      url: 'file:///cache/old.mp3',
-      iosBiliCache: true,
-    };
-    player.getActiveTrack.mockResolvedValue(local);
-    await recoverIOSPlayback(local, error);
-    expect(query).not.toHaveBeenCalled();
-    expect(player.load).not.toHaveBeenCalled();
-  } finally {
-    settings.mockRestore();
-  }
+  enableDataSaver();
+  const local = {
+    ...track,
+    url: 'file:///cache/old.mp3',
+    iosBiliCache: true,
+  };
+  player.getActiveTrack.mockResolvedValue(local);
+  await recoverIOSPlayback(local, error);
+  expect(query).not.toHaveBeenCalled();
+  expect(player.load).not.toHaveBeenCalled();
 });
 
 it('uses an existing download under cellular data saver without fetching a mirror', async () => {
-  const { useNoxSetting } = jest.requireMock('../../src/stores/useApp');
-  const network = jest.requireMock('@react-native-community/netinfo');
-  const settings = jest
-    .spyOn(useNoxSetting, 'getState')
-    .mockReturnValue({ playerSetting: { dataSaver: true } });
-  network.fetch.mockResolvedValue({ type: 'cellular' });
-  try {
-    const pending = addDownloadPromise(
-      song,
-      Promise.resolve('/cache/done.mp3'),
-    );
-    loadCache
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValue('file:///cache/done.mp3');
-    await recoverIOSPlayback(track, error);
-    await pending;
-    expect(query).not.toHaveBeenCalled();
-    expect(acceptReplacement().url).toBe('file:///cache/done.mp3');
-  } finally {
-    settings.mockRestore();
-  }
+  enableDataSaver();
+  const pending = addDownloadPromise(song, Promise.resolve('/cache/done.mp3'));
+  loadCache
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue('file:///cache/done.mp3');
+  await recoverIOSPlayback(track, error);
+  await pending;
+  expect(query).not.toHaveBeenCalled();
+  expect(acceptReplacement().url).toBe('file:///cache/done.mp3');
 });
 
 it('consumes a failed HTML5 attempt even if a late download is also rejected', async () => {
@@ -714,4 +705,121 @@ it('waits for a pending cache when HTML5 returns the failed URL again', async ()
   await recoverIOSPlayback(file, error);
   expect(query).toHaveBeenCalledTimes(1);
   expect(player.load).toHaveBeenCalledTimes(1);
+});
+
+it.each([0, 0.2])(
+  'keeps the checkpoint if a mirror fails at %s after seek dispatch',
+  async position => {
+    player.getProgress.mockResolvedValueOnce({
+      position: 23,
+      duration: 261,
+      buffered: 30,
+    });
+    const failed = await player.getPlaybackState();
+    await recoverIOSPlayback(track, error);
+    const mirror = acceptReplacement();
+    player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+    await onIOSPlaybackReady();
+    await onIOSPlaybackReady();
+    expect(player.seekTo).toHaveBeenCalledTimes(1);
+    await onIOSPlaybackProgress({ position });
+    player.getProgress.mockResolvedValue({
+      position,
+      duration: 261,
+      buffered: 10,
+    });
+    player.getPlaybackState.mockResolvedValue(failed);
+    query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
+    await recoverIOSPlayback(mirror, error);
+    acceptReplacement();
+    player.getPlaybackState.mockResolvedValue({ state: State.Playing });
+    await onIOSPlaybackReady();
+    expect(player.seekTo).toHaveBeenLastCalledWith(23, 'entry-1');
+  },
+);
+
+it('blocks the selected remote source if the connection became cellular during the HTML5 request', async () => {
+  enableDataSaver('wifi');
+  query.mockImplementation(async () => {
+    network.fetch.mockResolvedValue({ type: 'cellular' });
+    return response({ durl: [{ url: mp4 }] });
+  });
+  await recoverIOSPlayback({ ...track, biliBackupUrls: [] }, error);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(player.load).not.toHaveBeenCalled();
+});
+
+it('retires a completed checkpoint before a later failure at zero', async () => {
+  player.getProgress.mockResolvedValueOnce({
+    position: 23,
+    duration: 261,
+    buffered: 30,
+  });
+  const failed = await player.getPlaybackState();
+  await recoverIOSPlayback(track, error);
+  const mirror = acceptReplacement();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  onIOSPlaybackLoading();
+  expect(ownsIOSRestore(mirror)).toBe(true);
+  await onIOSPlaybackReady();
+  await onIOSPlaybackProgress({ position: 23.5 });
+  expect(ownsIOSRestore(mirror)).toBe(true);
+  expect(ownsIOSRestore(track)).toBe(false);
+  player.getPlaybackState.mockResolvedValue(failed);
+  query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
+  await recoverIOSPlayback(mirror, error);
+  const next = acceptReplacement();
+  expect(next.iosRestoresPosition).toBe(false);
+  expect(ownsIOSRestore(next)).toBe(false);
+});
+
+it('returns a same-item reload to repeat-one once the recovery seek was sent', async () => {
+  await loadIOSReplacement(
+    { track: { ...track, url: backup }, position: 12 },
+    track,
+  );
+  const mirror = acceptReplacement();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  await onIOSPlaybackReady();
+  expect(ownsIOSRestore(mirror)).toBe(true);
+  onIOSPlaybackLoading();
+  expect(ownsIOSRestore(mirror)).toBe(false);
+  await onIOSPlaybackReady();
+  expect(player.seekTo).toHaveBeenCalledTimes(1);
+});
+
+it('checks data saver when loading a refreshed URL but permits a file on the same connection', async () => {
+  enableDataSaver();
+  await expect(
+    loadIOSReplacement(
+      { track: { ...track, url: backup }, position: 12 },
+      track,
+    ),
+  ).resolves.toBe(false);
+  expect(player.load).not.toHaveBeenCalled();
+  await expect(
+    loadIOSReplacement(
+      { track: { ...track, url: 'file:///ready.mp3' }, position: 12 },
+      track,
+    ),
+  ).resolves.toBe(true);
+  expect(acceptReplacement().url).toBe('file:///ready.mp3');
+});
+
+it('keeps remote fallback disabled when data saver cannot read the network', async () => {
+  enableDataSaver();
+  network.fetch.mockRejectedValue(new Error('unavailable'));
+  await recoverIOSPlayback(track, error);
+  expect(query).not.toHaveBeenCalled();
+  expect(player.load).not.toHaveBeenCalled();
+});
+
+it('blocks a pending fallback if the user turns on data saver on cellular', async () => {
+  query.mockImplementation(async () => {
+    enableDataSaver();
+    return response({ durl: [{ url: mp4 }] });
+  });
+  await recoverIOSPlayback({ ...track, biliBackupUrls: [] }, error);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(player.load).not.toHaveBeenCalled();
 });

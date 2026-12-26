@@ -37,9 +37,12 @@ import {
 } from './APMPlayback';
 import { eventListeners, Events } from './events';
 import {
+  iosLocalOnly,
   isSameSource,
   loadIOSReplacement,
   onIOSActiveTrackChanged,
+  onIOSPlaybackLoading,
+  onIOSPlaybackProgress,
   onIOSPlaybackReady,
   recoverIOSPlayback,
 } from './iosPlaybackRecovery';
@@ -91,7 +94,8 @@ const onPlaybackError = async (error: PlaybackErrorEvent) => {
   if (
     (!isIOS || !track.url.startsWith('file://')) &&
     now - track.urlRefreshTimeStamp > 3600000 &&
-    track.urlRefreshTimeStamp - refetchThrottleGuard > 10000
+    track.urlRefreshTimeStamp - refetchThrottleGuard > 10000 &&
+    (!isIOS || !(await iosLocalOnly()))
   ) {
     try {
       await refreshFailedTrack(track, now);
@@ -168,7 +172,7 @@ export async function additionalPlaybackService({
   if (isIOS) {
     TrackPlayer.addEventListener(
       Event.PlaybackProgressUpdated,
-      onIOSPlaybackReady,
+      onIOSPlaybackProgress,
     );
     TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, event =>
       onIOSActiveTrackChanged(event.track),
@@ -182,6 +186,7 @@ export async function additionalPlaybackService({
     } else {
       useNoxSetting.getState().setImmediateShowPause(true);
     }
+    if (isIOS && event.state === State.Loading) onIOSPlaybackLoading();
     if (isIOS && (event.state === State.Ready || event.state === State.Playing))
       await onIOSPlaybackReady();
     if (event.state === State.Ready || event.state === State.Playing)

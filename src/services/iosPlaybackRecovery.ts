@@ -31,6 +31,7 @@ interface Alternatives {
 interface Replacement {
   track: Track;
   position: number;
+  seekSent?: boolean;
   alternatives?: Alternatives;
 }
 let replacement: Replacement | undefined;
@@ -61,12 +62,26 @@ const alternativesFor = (track: Track, triedCache = false): Alternatives => ({
 const validPosition = (position: number) =>
   Number.isFinite(position) && position > 0;
 
+export const iosLocalOnly = async () => {
+  if (!useNoxSetting.getState().playerSetting.dataSaver) return false;
+  try {
+    return (await getNetwork()).type === 'cellular';
+  } catch {
+    // A failed network lookup must not prevent local recovery.
+    return true;
+  }
+};
+
 export const loadIOSReplacement = async (
   { track, position, alternatives }: Replacement,
   expected: Track,
 ) => {
   if (!expected.iosItemId) return false;
   const local = track.url.startsWith('file://');
+  // A manifest request may outlive the Wi-Fi connection or the failed item.
+  const previous = replacement;
+  if (!local && ((await iosLocalOnly()) || previous !== replacement))
+    return false;
   const next: Replacement = {
     // A cache hit during URL refresh must retain the failed entry's mirrors.
     alternatives:
@@ -99,7 +114,7 @@ export const onIOSPlaybackReady = coalesceReadyEvents(async () => {
   // load() resolves before AVPlayer has installed an item. Seeking during
   // that gap would let SwiftAudioEx apply the position to the next song.
   const pending = replacement;
-  if (!pending || !validPosition(pending.position)) return;
+  if (!pending || pending.seekSent || !validPosition(pending.position)) return;
   const [{ state }, active] = await Promise.all([
     TrackPlayer.getPlaybackState(),
     TrackPlayer.getActiveTrack(),
@@ -112,8 +127,39 @@ export const onIOSPlaybackReady = coalesceReadyEvents(async () => {
   )
     return;
   const accepted = await TPSeek(pending.position, active.iosItemId);
-  if (accepted && replacement === pending) pending.position = 0;
+  if (accepted && replacement === pending) pending.seekSent = true;
 });
+
+// Dispatch prevents duplicate seeks. Until playback actually reaches the
+// checkpoint, another failing mirror may still report position zero.
+export const onIOSPlaybackProgress = async ({
+  position,
+}: {
+  position: number;
+}) => {
+  const current = replacement;
+  if (!current?.seekSent) return onIOSPlaybackReady();
+  if (
+    current.position > 0 &&
+    position >= current.position &&
+    isSameSource(await TrackPlayer.getActiveTrack(), current.track)
+  ) {
+    current.position = 0;
+  }
+};
+
+// A subsequent load of the same queue entry belongs to repeat-one again.
+// The native metadata describes the original load, not this new cycle.
+export const onIOSPlaybackLoading = () => {
+  if (!replacement?.seekSent) return;
+  replacement.position = 0;
+  replacement.seekSent = false;
+};
+
+export const ownsIOSRestore = (track: Track) =>
+  !!replacement &&
+  (replacement.seekSent || validPosition(replacement.position)) &&
+  isSameSource(track, replacement.track);
 
 const cachedSource = async (
   song: NoxMedia.Song,
@@ -144,6 +190,7 @@ const remoteSource = async (
       return source;
     } catch {
       logger.warn(`[iOS playback] ${song.id} no DASH source`);
+      if (await iosLocalOnly()) return;
     }
   }
   if (options.backups?.length) {
@@ -172,10 +219,7 @@ const nextSource = async (
   const download = appStore.getState().downloadPromiseMap[song.id];
   const cached = await cachedSource(song, options);
   if (cached) return cached;
-  const localOnly =
-    useNoxSetting.getState().playerSetting.dataSaver &&
-    (await getNetwork()).type === 'cellular';
-  if (!localOnly) {
+  if (!(await iosLocalOnly())) {
     const source = await remoteSource(song, options);
     // An HTML5 response can repeat the original progressive URL.
     if (source && source.url !== failedUrl) return source;
@@ -184,6 +228,12 @@ const nextSource = async (
     await download;
     return cachedSource(song, options);
   }
+};
+
+const resumePosition = (attempt: Replacement, measured: number) => {
+  if (!validPosition(measured)) return attempt.position;
+  // A replacement can start at zero and fail while the seek is in flight.
+  return attempt.seekSent ? Math.max(attempt.position, measured) : measured;
 };
 
 const applySource = async (
@@ -215,9 +265,7 @@ const applySource = async (
         iosBiliCache: undefined,
         urlRefreshTimeStamp: Date.now(),
       },
-      position: validPosition(progress.position)
-        ? progress.position
-        : attempt.position,
+      position: resumePosition(attempt, progress.position),
       alternatives: attempt.alternatives,
     },
     active,

@@ -6,12 +6,17 @@ import {
   onAPMReady,
   onRepeatTrackReady,
 } from '../../src/services/APMPlayback';
+import { coalesceReadyEvents } from '../../src/services/playbackReady';
+import { ownsIOSRestore } from '../../src/services/iosPlaybackRecovery';
 import { getABRepeatNormalized } from '../../src/utils/db/sqlAPI';
 import { TPSeek } from '../../src/stores/RNObserverStore';
 
 jest.mock('react-native-track-player', () => ({
   getProgress: jest.fn(),
   getActiveTrack: jest.fn(),
+}));
+jest.mock('../../src/services/iosPlaybackRecovery', () => ({
+  ownsIOSRestore: jest.fn(),
 }));
 jest.mock('../../src/stores/useApp', () => ({}));
 jest.mock('../../src/stores/appStore', () => ({
@@ -146,6 +151,8 @@ it('does not let the repeat-one Ready handler replace a recovery seek', async ()
   getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
   progress.mockResolvedValue({ duration: 200 });
   const loadingTracker = { current: true };
+  jest.mocked(ownsIOSRestore).mockReturnValueOnce(true);
+  jest.mocked(TPSeek).mockResolvedValue(true);
   await onRepeatTrackReady({
     currentPlayingId: 'first',
     loadingTracker,
@@ -156,6 +163,17 @@ it('does not let the repeat-one Ready handler replace a recovery seek', async ()
   });
   expect(loadingTracker.current).toBe(false);
   expect(TPSeek).not.toHaveBeenCalled();
+  // The same track still carries its historical iosRestoresPosition marker.
+  loadingTracker.current = true;
+  await onRepeatTrackReady({
+    currentPlayingId: 'first',
+    loadingTracker,
+    skipARepeat: false,
+    setSkipARepeat: jest.fn(),
+    setBRepeatDuration,
+    resumePlayback: false,
+  });
+  expect(TPSeek).toHaveBeenCalledWith(50, 'new');
 });
 
 it('preserves repeat-one seeking and crossfade suppression on ordinary loads', async () => {
@@ -304,3 +322,18 @@ it.each([true, false])(
     else expect(TPSeek).toHaveBeenCalledWith(50);
   },
 );
+
+it('drains a queued Ready even if the first native read rejects', async () => {
+  const failed = new Error('interrupted');
+  const attempt = jest
+    .fn()
+    .mockRejectedValueOnce(failed)
+    .mockResolvedValue(undefined);
+  const ready = coalesceReadyEvents(attempt);
+  const first = ready();
+  await ready();
+  await expect(first).rejects.toBe(failed);
+  expect(attempt).toHaveBeenCalledTimes(2);
+  await ready();
+  expect(attempt).toHaveBeenCalledTimes(3);
+});

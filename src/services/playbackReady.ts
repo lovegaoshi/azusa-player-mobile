@@ -7,13 +7,20 @@ export const coalesceReadyEvents = (attempt: () => Promise<void>) => {
     notified = true;
     if (running) return;
     running = true;
+    let failure: { cause: unknown } | undefined;
     try {
       do {
         notified = false;
-        await attempt();
+        try {
+          await attempt();
+        } catch (cause) {
+          // A later Ready may be the only one while paused.
+          failure ??= { cause };
+        }
       } while (notified);
     } finally {
       running = false;
     }
+    if (failure) throw failure.cause;
   };
 };

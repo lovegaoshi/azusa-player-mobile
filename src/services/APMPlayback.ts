@@ -25,6 +25,7 @@ import { TPSeek } from '@stores/RNObserverStore';
 import { setResumePlayback } from '@utils/db/sqlStorage';
 import { eventListeners, Events } from './events';
 import { coalesceReadyEvents } from './playbackReady';
+import { ownsIOSRestore } from './iosPlaybackRecovery';
 
 const { getState } = noxPlayingList;
 
@@ -284,7 +285,7 @@ export const onRepeatTrackReady = async ({
   )
     return;
   loadingTracker.current = false;
-  if (active.iosRestoresPosition || pendingRepeat) return onAPMReady();
+  if (ownsIOSRestore(active) || pendingRepeat) return onAPMReady();
   const {
     a,
     b,
