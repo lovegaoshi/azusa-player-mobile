@@ -1,6 +1,7 @@
 import TrackPlayer, { State, Track } from 'react-native-track-player';
 
 import {
+  loadIOSReplacement,
   onIOSActiveTrackChanged,
   onIOSPlaybackReady,
   recoverIOSPlayback,
@@ -246,6 +247,16 @@ it('restores the position only once when the replacement is actually ready', asy
   expect(player.seekTo).toHaveBeenCalledTimes(1);
   expect(player.seekTo).toHaveBeenCalledWith(23);
 });
+
+it.each([NaN, Infinity, -1])(
+  'ignores an invalid position (%s)',
+  async position => {
+    await loadIOSReplacement({ track, position });
+    player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+    await onIOSPlaybackReady();
+    expect(player.seekTo).not.toHaveBeenCalled();
+  },
+);
 
 it('discards a deferred position when skipping away and back before readiness', async () => {
   player.getProgress.mockResolvedValue({

@@ -53,7 +53,8 @@ export const onIOSPlaybackReady = async () => {
   // load() resolves before AVPlayer has installed an item. Seeking during
   // that gap would let SwiftAudioEx apply the position to the next song.
   const pending = replacement;
-  if (!pending || !(pending.position > 0)) return;
+  if (!pending || !Number.isFinite(pending.position) || pending.position <= 0)
+    return;
   const [{ state }, active] = await Promise.all([
     TrackPlayer.getPlaybackState(),
     TrackPlayer.getActiveTrack(),

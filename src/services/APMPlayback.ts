@@ -27,30 +27,6 @@ import { eventListeners, Events } from './events';
 
 const { getState } = noxPlayingList;
 
-// Loading can fail before AVPlayer ever publishes a duration. Keep at most
-// one seek, and let readiness/progress complete it instead of polling.
-let trackChange = 0;
-let pendingRepeat:
-  { songId: string; apply: (duration: number) => void } | undefined;
-
-export const onAPMReady = async () => {
-  const repeat = pendingRepeat;
-  if (!repeat) return;
-  const [{ duration }, active] = await Promise.all([
-    TrackPlayer.getProgress(),
-    TrackPlayer.getActiveTrack(),
-  ]);
-  if (
-    repeat !== pendingRepeat ||
-    active?.song?.id !== repeat.songId ||
-    !Number.isFinite(duration) ||
-    duration <= 0
-  )
-    return;
-  pendingRepeat = undefined;
-  repeat.apply(duration);
-};
-
 interface OnAPMProgress {
   event: PlaybackProgressUpdatedEvent;
   playmode: NoxRepeatMode;
@@ -232,6 +208,30 @@ export const onAPMProgress = async ({
     logger.debug(`[ABRepeat] duration ${event.duration} > ${bRepeatDuration}.`);
     performSkipToNext(true);
   }
+};
+
+// Loading can fail before AVPlayer ever publishes a duration. Keep at most
+// one seek, and let readiness/progress complete it instead of polling.
+let trackChange = 0;
+let pendingRepeat:
+  { songId: string; apply: (duration: number) => void } | undefined;
+
+export const onAPMReady = async () => {
+  const repeat = pendingRepeat;
+  if (!repeat) return;
+  const [{ duration }, active] = await Promise.all([
+    TrackPlayer.getProgress(),
+    TrackPlayer.getActiveTrack(),
+  ]);
+  if (
+    repeat !== pendingRepeat ||
+    active?.song?.id !== repeat.songId ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  )
+    return;
+  pendingRepeat = undefined;
+  repeat.apply(duration);
 };
 
 // A second occurrence in the queue or a repeat of the same item still
