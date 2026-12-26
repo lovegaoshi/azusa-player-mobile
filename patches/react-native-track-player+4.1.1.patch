@@ -1,0 +1,13 @@
+diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
+--- a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
++++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
+@@ -129,2 +129,9 @@
+         }
++        // Bilibili can serve these DASH audio tracks as application/octet-stream.
++        if #available(iOS 17.0, *),
++           (originalObject["song"] as? [String: Any])?["source"] as? String == "bilivideo",
++           url.value.scheme == "https", url.value.host?.hasSuffix(".bilivideo.com") == true,
++           ["-30216.m4s", "-30232.m4s", "-30280.m4s"].contains(where: url.value.lastPathComponent.hasSuffix) {
++            options[AVURLAssetOverrideMIMETypeKey] = "audio/mp4"
++        }
+         if #available(iOS 16, *) {
