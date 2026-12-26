@@ -9,6 +9,7 @@ import {
   ownsIOSRestore,
   recoverIOSPlayback,
 } from '../../src/services/iosPlaybackRecovery';
+import { TPSeek } from '../../src/stores/RNObserverStore';
 import appStore, { addDownloadPromise } from '../../src/stores/appStore';
 import { wbiQuery } from '../../src/stores/wbi';
 import cache from '../../src/utils/Cache';
@@ -822,4 +823,121 @@ it('blocks a pending fallback if the user turns on data saver on cellular', asyn
   await recoverIOSPlayback({ ...track, biliBackupUrls: [] }, error);
   expect(query).toHaveBeenCalledTimes(1);
   expect(player.load).not.toHaveBeenCalled();
+});
+
+it('uses a file published while a pending HTML5 request moved to cellular', async () => {
+  enableDataSaver('wifi');
+  let publish!: (value: string) => void;
+  const saved = addDownloadPromise(
+    song,
+    new Promise<string>(resolve => {
+      publish = resolve;
+    }),
+  );
+  query.mockImplementation(async () => {
+    network.fetch.mockResolvedValue({ type: 'cellular' });
+    loadCache.mockResolvedValue('file:///cache/completed.mp3');
+    publish('/cache/completed.mp3');
+    await saved;
+    return response({ durl: [{ url: mp4 }] });
+  });
+  await recoverIOSPlayback({ ...track, biliBackupUrls: [] }, error);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(appStore.getState().downloadPromiseMap).toEqual({});
+  expect(player.load).toHaveBeenCalledTimes(1);
+  expect(acceptReplacement()).toMatchObject({
+    url: 'file:///cache/completed.mp3',
+    headers: {},
+    contentType: undefined,
+    biliBackupUrls: undefined,
+  });
+});
+
+it.each([0, 5])(
+  'respects an explicit seek to %s before recovery progress is observed',
+  async position => {
+    const failed = await player.getPlaybackState();
+    await loadIOSReplacement(
+      { track: { ...track, url: backup, biliBackupUrls: [] }, position: 23 },
+      track,
+    );
+    const mirror = acceptReplacement();
+    player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+    await onIOSPlaybackReady();
+    expect(player.seekTo).toHaveBeenCalledWith(23, 'entry-0');
+    await TPSeek(position);
+    await onIOSPlaybackProgress({ position });
+    player.getProgress.mockResolvedValue({
+      position,
+      duration: 261,
+      buffered: 40,
+    });
+    player.getPlaybackState.mockResolvedValue(failed);
+    query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
+    await recoverIOSPlayback(mirror, error);
+    const next = acceptReplacement();
+    expect(next.iosRestoresPosition).toBe(position > 0);
+    player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+    await onIOSPlaybackReady();
+    if (position)
+      expect(player.seekTo).toHaveBeenLastCalledWith(position, 'entry-1');
+    else expect(player.seekTo).toHaveBeenCalledTimes(2);
+  },
+);
+
+it.each(['failed', 'skipped', 'playing'])(
+  'rechecks the failed item after a refresh waits for a pending local file (%s)',
+  async status => {
+    enableDataSaver();
+    let publish!: (value: string) => void;
+    const pending = addDownloadPromise(
+      song,
+      new Promise<string>(resolve => {
+        publish = resolve;
+      }),
+    );
+    const loading = loadIOSReplacement(
+      { track: { ...track, url: backup }, position: 23 },
+      track,
+    );
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    expect(player.load).not.toHaveBeenCalled();
+    expect(loadCache).not.toHaveBeenCalled();
+    if (status === 'skipped')
+      player.getActiveTrack.mockResolvedValue({
+        ...track,
+        iosItemId: 'other-slot',
+      });
+    if (status === 'playing')
+      player.getPlaybackState.mockResolvedValue({ state: State.Playing });
+    loadCache.mockResolvedValue('file:///cache/done.mp3');
+    publish('/cache/done.mp3');
+    await pending;
+    await expect(loading).resolves.toBe(status === 'failed');
+    if (status === 'failed')
+      expect(acceptReplacement()).toMatchObject({
+        url: 'file:///cache/done.mp3',
+        iosRestoresPosition: true,
+      });
+    else expect(player.load).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+  },
+);
+
+it('does not issue a pending restore after an explicit seek while waiting for Ready', async () => {
+  await loadIOSReplacement(
+    { track: { ...track, url: backup }, position: 23 },
+    track,
+  );
+  const mirror = acceptReplacement();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  await TPSeek(5);
+  player.getPlaybackState.mockClear();
+  await onIOSPlaybackReady();
+  await onIOSPlaybackProgress({ position: 5 });
+  expect(player.getPlaybackState).not.toHaveBeenCalled();
+  expect(player.seekTo).toHaveBeenCalledTimes(1);
+  expect(player.seekTo).toHaveBeenCalledWith(5);
+  onIOSPlaybackLoading();
+  expect(ownsIOSRestore(mirror)).toBe(false);
 });

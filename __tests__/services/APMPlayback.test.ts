@@ -337,3 +337,28 @@ it('drains a queued Ready even if the first native read rejects', async () => {
   await ready();
   expect(attempt).toHaveBeenCalledTimes(3);
 });
+
+it.each([false, true])(
+  'consumes the crossfade skip on a Ready without an A seek (recovery %s)',
+  async restoring => {
+    jest
+      .mocked(TrackPlayer.getActiveTrack)
+      .mockResolvedValue({
+        song: { id: 'same' },
+        url: 'file:///same',
+        iosItemId: 'slot',
+      });
+    jest.mocked(ownsIOSRestore).mockReturnValue(restoring);
+    const setSkipARepeat = jest.fn();
+    await onRepeatTrackReady({
+      currentPlayingId: 'same',
+      loadingTracker: { current: true },
+      skipARepeat: true,
+      setSkipARepeat,
+      setBRepeatDuration,
+      resumePlayback: false,
+    });
+    expect(setSkipARepeat).toHaveBeenCalledWith(false);
+    expect(TPSeek).not.toHaveBeenCalled();
+  },
+);

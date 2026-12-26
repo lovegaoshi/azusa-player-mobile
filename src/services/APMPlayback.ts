@@ -285,14 +285,15 @@ export const onRepeatTrackReady = async ({
   )
     return;
   loadingTracker.current = false;
-  if (ownsIOSRestore(active) || pendingRepeat) return onAPMReady();
+  if (skipARepeat) setSkipARepeat(false);
+  if (skipARepeat || ownsIOSRestore(active) || pendingRepeat)
+    return onAPMReady();
   const {
     a,
     b,
     resumePlayback: saved,
   } = await getABRepeatNormalized(currentPlayingId);
   if (change !== trackChange || !a) return;
-  if (skipARepeat) return setSkipARepeat(false);
   pendingRepeat = {
     songId: currentPlayingId,
     iosItemId: active.iosItemId,

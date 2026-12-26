@@ -7,7 +7,7 @@ import { fetchVideoPlayUrlPromise } from '@utils/mediafetch/bilivideo';
 import { logger } from '@utils/logger';
 import appStore from '@stores/appStore';
 import { useNoxSetting } from '@stores/useApp';
-import { TPSeek } from '@stores/RNObserverStore';
+import { getDirectSeekRevision, TPSeek } from '@stores/RNObserverStore';
 import { Source } from '@enums/MediaFetch';
 import { coalesceReadyEvents } from './playbackReady';
 
@@ -32,6 +32,7 @@ interface Replacement {
   track: Track;
   position: number;
   seekSent?: boolean;
+  seekRevision?: number;
   alternatives?: Alternatives;
 }
 let replacement: Replacement | undefined;
@@ -72,17 +73,71 @@ export const iosLocalOnly = async () => {
   }
 };
 
+const cachedSource = async (
+  song: NoxMedia.Song,
+  options: Alternatives,
+): Promise<NoxNetwork.PlaybackSource | undefined> => {
+  if (options.triedCache) return;
+  const url = await NoxCache.noxMediaCache
+    .loadCacheMedia(song)
+    .catch(() => undefined);
+  if (!url) return;
+  options.triedCache = true;
+  return { url };
+};
+
+const withSource = (
+  track: Track,
+  source: NoxNetwork.PlaybackSource,
+): Track => ({
+  ...track,
+  url: source.url,
+  headers: source.url.startsWith('file://') ? {} : customReqHeader(source.url),
+  contentType: source.contentType,
+  biliBackupUrls: source.biliBackupUrls,
+  iosBiliCache: undefined,
+  urlRefreshTimeStamp: Date.now(),
+});
+
+// A download that finished during the lookup is no longer in the map,
+// but its published file is still available. Never start a new download.
+const localAfterNetworkChange = async (
+  expected: Track,
+  options: Alternatives,
+) => {
+  if (options.triedCache || !expected.song) return;
+  const pending = appStore.getState().downloadPromiseMap[expected.song.id];
+  if (pending) await pending.catch(() => undefined);
+  const source = await cachedSource(expected.song, options);
+  if (!source?.url.startsWith('file://') || source.url === expected.url) return;
+  const [active, { state }] = await Promise.all([
+    TrackPlayer.getActiveTrack(),
+    TrackPlayer.getPlaybackState(),
+  ]);
+  if (active && state === State.Error && isSameSource(active, expected))
+    return withSource(active, source);
+};
+
 export const loadIOSReplacement = async (
   { track, position, alternatives }: Replacement,
   expected: Track,
 ) => {
   if (!expected.iosItemId) return false;
-  const local = track.url.startsWith('file://');
   // A manifest request may outlive the Wi-Fi connection or the failed item.
   const previous = replacement;
-  if (!local && ((await iosLocalOnly()) || previous !== replacement))
-    return false;
+  const seekRevision = getDirectSeekRevision();
+  if (!track.url.startsWith('file://') && (await iosLocalOnly())) {
+    const cached = await localAfterNetworkChange(
+      expected,
+      alternatives ?? alternativesFor(expected),
+    );
+    if (!cached) return false;
+    track = cached;
+  }
+  if (previous !== replacement) return false;
+  const local = track.url.startsWith('file://');
   const next: Replacement = {
+    seekRevision,
     // A cache hit during URL refresh must retain the failed entry's mirrors.
     alternatives:
       alternatives ?? alternativesFor(local ? expected : track, local),
@@ -104,6 +159,12 @@ export const loadIOSReplacement = async (
       iosExpectedItemId: expected.iosItemId,
     });
     loaded = index !== -1;
+    if (loaded) {
+      const remoteType = track.biliBackupUrls ? 'DASH' : 'MP4';
+      logger.warn(
+        `[iOS playback] ${track.song?.id} → ${local ? 'cache' : remoteType}`,
+      );
+    }
     return loaded;
   } finally {
     if (!loaded && replacement === next) replacement = undefined;
@@ -114,13 +175,20 @@ export const onIOSPlaybackReady = coalesceReadyEvents(async () => {
   // load() resolves before AVPlayer has installed an item. Seeking during
   // that gap would let SwiftAudioEx apply the position to the next song.
   const pending = replacement;
-  if (!pending || pending.seekSent || !validPosition(pending.position)) return;
+  if (
+    !pending ||
+    pending.seekSent ||
+    !validPosition(pending.position) ||
+    pending.seekRevision !== getDirectSeekRevision()
+  )
+    return;
   const [{ state }, active] = await Promise.all([
     TrackPlayer.getPlaybackState(),
     TrackPlayer.getActiveTrack(),
   ]);
   if (
     pending !== replacement ||
+    pending.seekRevision !== getDirectSeekRevision() ||
     !active?.iosItemId ||
     (state !== State.Ready && state !== State.Playing) ||
     !isSameSource(active, pending.track)
@@ -151,7 +219,12 @@ export const onIOSPlaybackProgress = async ({
 // A subsequent load of the same queue entry belongs to repeat-one again.
 // The native metadata describes the original load, not this new cycle.
 export const onIOSPlaybackLoading = () => {
-  if (!replacement?.seekSent) return;
+  if (
+    !replacement ||
+    (!replacement.seekSent &&
+      replacement.seekRevision === getDirectSeekRevision())
+  )
+    return;
   replacement.position = 0;
   replacement.seekSent = false;
 };
@@ -160,19 +233,6 @@ export const ownsIOSRestore = (track: Track) =>
   !!replacement &&
   (replacement.seekSent || validPosition(replacement.position)) &&
   isSameSource(track, replacement.track);
-
-const cachedSource = async (
-  song: NoxMedia.Song,
-  options: Alternatives,
-): Promise<NoxNetwork.PlaybackSource | undefined> => {
-  if (options.triedCache) return;
-  const url = await NoxCache.noxMediaCache
-    .loadCacheMedia(song)
-    .catch(() => undefined);
-  if (!url) return;
-  options.triedCache = true;
-  return { url };
-};
 
 const remoteSource = async (
   song: NoxMedia.Song,
@@ -231,6 +291,9 @@ const nextSource = async (
 };
 
 const resumePosition = (attempt: Replacement, measured: number) => {
+  if (attempt.seekRevision !== getDirectSeekRevision()) {
+    return validPosition(measured) ? measured : 0;
+  }
   if (!validPosition(measured)) return attempt.position;
   // A replacement can start at zero and fail while the seek is in flight.
   return attempt.seekSent ? Math.max(attempt.position, measured) : measured;
@@ -249,22 +312,9 @@ const applySource = async (
   if (playback.state !== State.Error || !active || !isSameSource(active, track))
     return;
 
-  const local = source.url.startsWith('file://');
-  const remoteType = source.biliBackupUrls ? 'DASH' : 'HTML5';
-  logger.warn(
-    `[iOS playback] ${track.song.id} → ${local ? 'cache' : remoteType}`,
-  );
   await loadIOSReplacement(
     {
-      track: {
-        ...active,
-        url: source.url,
-        headers: local ? {} : customReqHeader(source.url),
-        contentType: source.contentType,
-        biliBackupUrls: source.biliBackupUrls,
-        iosBiliCache: undefined,
-        urlRefreshTimeStamp: Date.now(),
-      },
+      track: withSource(active, source),
       position: resumePosition(attempt, progress.position),
       alternatives: attempt.alternatives,
     },

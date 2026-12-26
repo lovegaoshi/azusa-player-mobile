@@ -10,6 +10,11 @@ const store = create<Store>(() => ({ RNTPPlay: 0, RNTPSeek: 0 }));
 
 export default store;
 
+// A direct seek (slider, lyrics or a remote control) supersedes any
+// item-bound restore that was scheduled before it.
+let directSeekRevision = 0;
+export const getDirectSeekRevision = () => directSeekRevision;
+
 const recordSeek = () => store.setState(v => ({ RNTPSeek: v.RNTPSeek + 1 }));
 
 const seekItem = async (position: number, id: string) => {
@@ -20,6 +25,7 @@ const seekItem = async (position: number, id: string) => {
 
 export const TPSeek = (position: number, iosItemId?: string) => {
   if (iosItemId) return seekItem(position, iosItemId);
+  directSeekRevision++;
   recordSeek();
   return TrackPlayer.seekTo(position);
 };
