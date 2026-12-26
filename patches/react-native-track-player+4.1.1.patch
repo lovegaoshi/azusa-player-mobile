@@ -1,7 +1,14 @@
 diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
 --- a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
 +++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
-@@ -129,2 +129,9 @@
+@@ -47,2 +47,6 @@
+     func toObject() -> [String: Any] {
++        // Keep signed mirror URLs out of queue events and debug exports.
++        if originalObject["biliBackupUrls"] != nil {
++            return originalObject.filter { $0.key != "biliBackupUrls" }
++        }
+         return originalObject
+@@ -129,2 +133,15 @@
          }
 +        // Bilibili can serve these DASH audio tracks as application/octet-stream.
 +        if #available(iOS 17.0, *),
@@ -9,5 +16,28 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Tra
 +           url.value.scheme == "https", url.value.host?.hasSuffix(".bilivideo.com") == true,
 +           ["-30216.m4s", "-30232.m4s", "-30280.m4s"].contains(where: url.value.lastPathComponent.hasSuffix) {
 +            options[AVURLAssetOverrideMIMETypeKey] = "audio/mp4"
++            let backups = originalObject["biliBackupUrls"] as? [String] ?? []
++            options["APMBiliBackupURL"] = backups.lazy.compactMap { URL(string: $0) }.first {
++                $0.scheme == "https" && $0.host?.hasSuffix(".bilivideo.com") == true &&
++                $0.user == nil && $0.password == nil && $0.port == nil &&
++                $0.host != url.value.host && $0.path == url.value.path
++            }
 +        }
          if #available(iOS 16, *) {
+diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
+--- a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
++++ b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
+@@ -237,2 +237,4 @@
+         if let url = url {
++            // Consume the mirror once, before passing the options to AVFoundation.
++            let backupURL = urlOptions?.removeValue(forKey: "APMBiliBackupURL") as? URL
+             let pendingAsset = AVURLAsset(url: url, options: urlOptions)
+@@ -277,2 +279,8 @@
+                         let keyStatus = pendingAsset.statusOfValue(forKey: key, error: &error)
++                        if let backupURL = backupURL,
++                           keyStatus == .failed || (keyStatus == .loaded && !pendingAsset.isPlayable) {
++                            self.url = backupURL
++                            self.load()
++                            return
++                        }
+                         switch keyStatus {

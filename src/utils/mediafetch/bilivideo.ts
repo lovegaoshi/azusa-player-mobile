@@ -121,8 +121,17 @@ export const fetchVideoPlayUrlPromise = async ({
       },
     );
     const json = await res.json();
+    const url = extractResponseJson(json, extractType) as string;
+    const audio =
+      isIOS && extractType === FieldEnum.AudioUrl
+        ? json.data?.dash?.audio?.find((a: any) => a?.baseUrl === url)
+        : undefined;
+    const backups = audio?.backupUrl ?? audio?.backup_url;
     return {
-      url: extractResponseJson(json, extractType) as string,
+      url,
+      biliBackupUrls: Array.isArray(backups)
+        ? backups.filter(value => typeof value === 'string')
+        : undefined,
       loudness: noBiliR128Gain
         ? undefined
         : json.data?.volume?.target_i - json.data?.volume?.measured_i,

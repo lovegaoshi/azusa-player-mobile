@@ -103,6 +103,7 @@ export const resolveUrl = async ({
     }
     return {
       url: url.url,
+      biliBackupUrls: cachedUrl ? undefined : url.biliBackupUrls,
       headers: customReqHeader(url.url),
       userAgent: DEFAULT_UA,
       urlRefreshTimeStamp: Date.now(),

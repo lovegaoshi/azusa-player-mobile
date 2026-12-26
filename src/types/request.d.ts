@@ -76,6 +76,7 @@ declare global {
      */
 
     export interface ParsedNoxMediaURL {
+      biliBackupUrls?: string[];
       url: string;
       cover?: string;
       duration?: number;
@@ -86,6 +87,7 @@ declare global {
      * this interface denotes the FINAL parsed resolveURL object.
      */
     export interface ResolvedNoxMediaURL {
+      biliBackupUrls?: string[];
       duration?: number;
       artwork?: string;
       url: string;
