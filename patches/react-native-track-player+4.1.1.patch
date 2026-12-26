@@ -59,7 +59,7 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPla
 +        // Preserve that intent as well as an explicit pause during a skip.
 +        try? player.jumpToItem(atIndex: index)
 
-@@ -527,2 +546,19 @@
+@@ -527,2 +546,24 @@
          resolve(NSNull())
 +    }
 +
@@ -68,16 +68,21 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPla
 +    @objc(seekToItem:expectedItemId:resolver:rejecter:)
 +    public func seekToItem(time: Double, expectedItemId: String, resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) {
 +        if (rejectWhenNotInitialized(reject: reject)) { return }
-+        defer { resolve(NSNull()) }
 +        guard time.isFinite, time >= 0,
 +              let active = player.currentItem as? Track, active.playbackItemID == expectedItemId,
 +              let item = player.wrapper.currentItem, item.status == .readyToPlay,
-+              (player.currentItem as? Track) === active else { return }
++              (player.currentItem as? Track) === active else {
++            resolve(false)
++            return
++        }
 +        let target = CMTime(seconds: time, preferredTimescale: 1000)
 +        item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self, weak item] finished in
 +            guard let self = self, let item = item, self.player.wrapper.currentItem === item else { return }
 +            self.player.AVWrapper(seekTo: time, didFinish: finished)
 +        }
++        // Acknowledge dispatch, not completion. Later Ready events must
++        // not issue the same seek a second time.
++        resolve(true)
      }
 diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm b/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm
 --- a/node_modules/react-native-track-player/ios/RNTrackPlayer/TrackPlayer.mm
@@ -163,20 +168,20 @@ diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/Swi
 diff --git a/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts b/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
 --- a/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
 +++ b/node_modules/react-native-track-player/lib/src/trackPlayer.d.ts
-@@ -143,3 +143,3 @@
-  */
--export declare function seekTo(position: number): Promise<void>;
-+export declare function seekTo(position: number, iosItemId?: string): Promise<void>;
+@@ -144,2 +144,3 @@
+ export declare function seekTo(position: number): Promise<void>;
++export declare function seekTo(position: number, iosItemId: string): Promise<boolean>;
  /**
 diff --git a/node_modules/react-native-track-player/lib/src/trackPlayer.js b/node_modules/react-native-track-player/lib/src/trackPlayer.js
 --- a/node_modules/react-native-track-player/lib/src/trackPlayer.js
 +++ b/node_modules/react-native-track-player/lib/src/trackPlayer.js
-@@ -209,3 +209,6 @@
+@@ -209,3 +209,7 @@
   */
 -export async function seekTo(position) {
 +export async function seekTo(position, iosItemId) {
-+    if (Platform.OS === 'ios' && iosItemId !== undefined) {
-+        return TrackPlayer.seekToItem?.(position, iosItemId);
++    if (iosItemId !== undefined) {
++        if (Platform.OS !== 'ios' || !TrackPlayer.seekToItem) return false;
++        return TrackPlayer.seekToItem(position, iosItemId);
 +    }
      return TrackPlayer.seekTo(position);
 diff --git a/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts b/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts
@@ -184,16 +189,19 @@ diff --git a/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts b
 +++ b/node_modules/react-native-track-player/specs/NativeTrackPlayer.ts
 @@ -19,2 +19,3 @@
    seekTo(position: number): Promise<void>;
-+  seekToItem?(position: number, expectedItemId: string): Promise<void>;
++  seekToItem?(position: number, expectedItemId: string): Promise<boolean>;
    seekBy(offset: number): Promise<void>;
 diff --git a/node_modules/react-native-track-player/src/trackPlayer.ts b/node_modules/react-native-track-player/src/trackPlayer.ts
 --- a/node_modules/react-native-track-player/src/trackPlayer.ts
 +++ b/node_modules/react-native-track-player/src/trackPlayer.ts
-@@ -328,3 +328,6 @@
+@@ -328,3 +328,9 @@
   */
 -export async function seekTo(position: number): Promise<void> {
-+export async function seekTo(position: number, iosItemId?: string): Promise<void> {
-+  if (Platform.OS === 'ios' && iosItemId !== undefined) {
-+    return TrackPlayer.seekToItem?.(position, iosItemId);
++export function seekTo(position: number): Promise<void>;
++export function seekTo(position: number, iosItemId: string): Promise<boolean>;
++export async function seekTo(position: number, iosItemId?: string): Promise<boolean | void> {
++  if (iosItemId !== undefined) {
++    if (Platform.OS !== 'ios' || !TrackPlayer.seekToItem) return false;
++    return TrackPlayer.seekToItem(position, iosItemId);
 +  }
    return TrackPlayer.seekTo(position);

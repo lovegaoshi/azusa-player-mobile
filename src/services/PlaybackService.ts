@@ -166,6 +166,10 @@ export async function additionalPlaybackService({
   // A/B or resume seek is pending, including when the UI is not mounted.
   TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, onAPMReady);
   if (isIOS) {
+    TrackPlayer.addEventListener(
+      Event.PlaybackProgressUpdated,
+      onIOSPlaybackReady,
+    );
     TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, event =>
       onIOSActiveTrackChanged(event.track),
     );
@@ -180,7 +184,8 @@ export async function additionalPlaybackService({
     }
     if (isIOS && (event.state === State.Ready || event.state === State.Playing))
       await onIOSPlaybackReady();
-    if (event.state === State.Ready) await onAPMReady();
+    if (event.state === State.Ready || event.state === State.Playing)
+      await onAPMReady();
     if (lastPlayedDuration.val && event.state === State.Ready) {
       if ((await TrackPlayer.getActiveTrack())?.song?.id === currentPlayingID) {
         logger.debug(

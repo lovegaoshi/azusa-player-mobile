@@ -93,6 +93,7 @@ const acceptReplacement = () => {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  player.seekTo.mockResolvedValue(true);
   onIOSActiveTrackChanged();
   loadCache.mockResolvedValue(undefined);
   appStore.setState({ cachedResolveURLMap: {}, downloadPromiseMap: {} });
@@ -280,6 +281,40 @@ it('discards a deferred position when skipping away and back before readiness', 
   player.getPlaybackState.mockResolvedValue({ state: State.Ready });
   await onIOSPlaybackReady();
   expect(player.seekTo).not.toHaveBeenCalled();
+});
+
+it('uses the next Ready event if native playback cannot accept a restore yet', async () => {
+  await loadIOSReplacement(
+    { track: { ...track, url: backup }, position: 12 },
+    track,
+  );
+  acceptReplacement();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  player.seekTo.mockResolvedValueOnce(false);
+  await onIOSPlaybackReady();
+  await Promise.all([onIOSPlaybackReady(), onIOSPlaybackReady()]);
+  expect(player.seekTo).toHaveBeenCalledTimes(2);
+  expect(player.seekTo).toHaveBeenLastCalledWith(12, 'entry-0');
+});
+
+it('keeps a newer restore when a stale seek acknowledgement arrives late', async () => {
+  await loadIOSReplacement(
+    { track: { ...track, url: backup }, position: 12 },
+    track,
+  );
+  const active = acceptReplacement();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  player.seekTo.mockImplementationOnce(async () => {
+    await loadIOSReplacement(
+      { track: { ...active, url: mp4 }, position: 23 },
+      active,
+    );
+    acceptReplacement();
+    return true;
+  });
+  await onIOSPlaybackReady();
+  await onIOSPlaybackReady();
+  expect(player.seekTo).toHaveBeenLastCalledWith(23, 'entry-1');
 });
 
 it('uses the completed file for this song, never a raw path with an audio/mp4 override', async () => {
@@ -655,6 +690,27 @@ it('consumes a failed HTML5 attempt even if a late download is also rejected', a
   const file = acceptReplacement();
   expect(file.url).toBe('file:///cache/late.mp3');
   await recoverIOSPlayback(file, error);
+  await recoverIOSPlayback(file, error);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(player.load).toHaveBeenCalledTimes(1);
+});
+
+it('waits for a pending cache when HTML5 returns the failed URL again', async () => {
+  const progressive = { ...track, url: mp4, biliBackupUrls: undefined };
+  player.getActiveTrack.mockResolvedValue(progressive);
+  const pending = addDownloadPromise(
+    song,
+    Promise.resolve('/cache/finished.mp3'),
+  );
+  loadCache
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue('file:///cache/finished.mp3');
+  query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
+  await recoverIOSPlayback(progressive, error);
+  await pending;
+  expect(player.load).toHaveBeenCalledTimes(1);
+  const file = acceptReplacement();
+  expect(file.url).toBe('file:///cache/finished.mp3');
   await recoverIOSPlayback(file, error);
   expect(query).toHaveBeenCalledTimes(1);
   expect(player.load).toHaveBeenCalledTimes(1);

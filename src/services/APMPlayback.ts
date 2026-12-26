@@ -24,6 +24,7 @@ import { getNextSong } from '@utils/RNTPUtils';
 import { TPSeek } from '@stores/RNObserverStore';
 import { setResumePlayback } from '@utils/db/sqlStorage';
 import { eventListeners, Events } from './events';
+import { coalesceReadyEvents } from './playbackReady';
 
 const { getState } = noxPlayingList;
 
@@ -213,27 +214,93 @@ export const onAPMProgress = async ({
 // Loading can fail before AVPlayer ever publishes a duration. Keep at most
 // one seek, and let readiness/progress complete it instead of polling.
 let trackChange = 0;
-let pendingRepeat:
-  | { songId: string; iosItemId?: string; apply: (duration: number) => void }
-  | undefined;
+interface PendingRepeat {
+  songId: string;
+  iosItemId?: string;
+  a: number;
+  b: number;
+  resume?: number;
+  restoringPosition?: boolean;
+  setBRepeatDuration: (val: number) => void;
+}
+let pendingRepeat: PendingRepeat | undefined;
 
-export const onAPMReady = async () => {
+const applyRepeat = async (repeat: PendingRepeat, duration: number) => {
+  repeat.setBRepeatDuration(repeat.b * duration);
+  const position = repeat.resume ?? duration * repeat.a;
+  if (!position || repeat.restoringPosition) return true;
+  logger.debug(`[ABRepeat] skipping forward to ${position}`);
+  if (repeat.iosItemId) return TPSeek(position, repeat.iosItemId);
+  await TPSeek(position);
+  return true;
+};
+
+export const onAPMReady = coalesceReadyEvents(async () => {
   const repeat = pendingRepeat;
   if (!repeat) return;
   const [{ duration }, active] = await Promise.all([
     TrackPlayer.getProgress(),
     TrackPlayer.getActiveTrack(),
   ]);
+  if (repeat !== pendingRepeat) return;
   if (
-    repeat !== pendingRepeat ||
     active?.song?.id !== repeat.songId ||
-    active?.iosItemId !== repeat.iosItemId ||
-    !Number.isFinite(duration) ||
-    duration <= 0
+    active?.iosItemId !== repeat.iosItemId
+  ) {
+    pendingRepeat = undefined;
+    return;
+  }
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  // AVAsset duration may be available before AVPlayerItem is ready.
+  const accepted = await applyRepeat(repeat, duration);
+  if (accepted && repeat === pendingRepeat) pendingRepeat = undefined;
+});
+
+interface RepeatReady {
+  currentPlayingId: string;
+  loadingTracker: React.RefObject<boolean>;
+  skipARepeat: boolean;
+  setSkipARepeat: (value: boolean) => void;
+  setBRepeatDuration: (value: number) => void;
+  resumePlayback: boolean;
+}
+
+// Repeat-one can reload the same queue entry without a track-change event.
+// Share the initial-seek path, including its item ID and restore ownership.
+export const onRepeatTrackReady = async ({
+  currentPlayingId,
+  loadingTracker,
+  skipARepeat,
+  setSkipARepeat,
+  setBRepeatDuration,
+  resumePlayback,
+}: RepeatReady) => {
+  const change = trackChange;
+  const active = await TrackPlayer.getActiveTrack();
+  if (
+    change !== trackChange ||
+    !loadingTracker.current ||
+    active?.song?.id !== currentPlayingId
   )
     return;
-  pendingRepeat = undefined;
-  repeat.apply(duration);
+  loadingTracker.current = false;
+  if (active.iosRestoresPosition || pendingRepeat) return onAPMReady();
+  const {
+    a,
+    b,
+    resumePlayback: saved,
+  } = await getABRepeatNormalized(currentPlayingId);
+  if (change !== trackChange || !a) return;
+  if (skipARepeat) return setSkipARepeat(false);
+  pendingRepeat = {
+    songId: currentPlayingId,
+    iosItemId: active.iosItemId,
+    a,
+    b,
+    setBRepeatDuration,
+    resume: resumePlayback && saved !== -1 ? saved : undefined,
+  };
+  await onAPMReady();
 };
 
 // A second occurrence in the queue or a repeat of the same item still
@@ -296,18 +363,14 @@ export const onAPMPlaybackActiveTrackChanged = async ({
   if (newABRepeat.b === 1 && !(resume ?? newABRepeat.a)) return;
   // A manual reload may have a positive lastPosition but no pending seek.
   const restoringPosition = replaced && event.track?.iosRestoresPosition;
-  const iosItemId = event.track?.iosItemId;
   pendingRepeat = {
     songId: song.id,
-    iosItemId,
-    apply: trackDuration => {
-      setBRepeatDuration(newABRepeat.b * trackDuration);
-      const trackSeekTo = resume ?? trackDuration * newABRepeat.a;
-      if (!trackSeekTo || restoringPosition) return;
-      logger.debug(`[ABRepeat] skipping forward to ${trackSeekTo}`);
-      if (iosItemId) TPSeek(trackSeekTo, iosItemId);
-      else TPSeek(trackSeekTo);
-    },
+    iosItemId: event.track?.iosItemId,
+    a: newABRepeat.a,
+    b: newABRepeat.b,
+    resume,
+    restoringPosition,
+    setBRepeatDuration,
   };
   // Ready may already have fired while reading the repeat settings.
   await onAPMReady();

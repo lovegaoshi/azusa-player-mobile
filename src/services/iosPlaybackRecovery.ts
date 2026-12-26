@@ -9,6 +9,7 @@ import appStore from '@stores/appStore';
 import { useNoxSetting } from '@stores/useApp';
 import { TPSeek } from '@stores/RNObserverStore';
 import { Source } from '@enums/MediaFetch';
+import { coalesceReadyEvents } from './playbackReady';
 
 const recoverable = new Set([
   'ios_track_unplayable',
@@ -94,7 +95,7 @@ export const loadIOSReplacement = async (
   }
 };
 
-export const onIOSPlaybackReady = async () => {
+export const onIOSPlaybackReady = coalesceReadyEvents(async () => {
   // load() resolves before AVPlayer has installed an item. Seeking during
   // that gap would let SwiftAudioEx apply the position to the next song.
   const pending = replacement;
@@ -110,10 +111,9 @@ export const onIOSPlaybackReady = async () => {
     !isSameSource(active, pending.track)
   )
     return;
-  // Invalidate any concurrent Ready/Playing handler that read the old value.
-  replacement = { ...pending, position: 0 };
-  await TPSeek(pending.position, active.iosItemId);
-};
+  const accepted = await TPSeek(pending.position, active.iosItemId);
+  if (accepted && replacement === pending) pending.position = 0;
+});
 
 const cachedSource = async (
   song: NoxMedia.Song,
@@ -166,6 +166,7 @@ const remoteSource = async (
 const nextSource = async (
   song: NoxMedia.Song,
   options: Alternatives,
+  failedUrl: string,
 ): Promise<NoxNetwork.PlaybackSource | undefined> => {
   // Capture the promise before awaiting the lookup: settled entries are removed.
   const download = appStore.getState().downloadPromiseMap[song.id];
@@ -176,7 +177,8 @@ const nextSource = async (
     (await getNetwork()).type === 'cellular';
   if (!localOnly) {
     const source = await remoteSource(song, options);
-    if (source) return source;
+    // An HTML5 response can repeat the original progressive URL.
+    if (source && source.url !== failedUrl) return source;
   }
   if (download && !options.triedCache) {
     await download;
@@ -249,7 +251,7 @@ export const recoverIOSPlayback = async (track: Track, code: string) => {
   replacement = attempt;
   recovering.add(track.iosItemId);
   try {
-    const source = await nextSource(song, attempt.alternatives);
+    const source = await nextSource(song, attempt.alternatives, track.url);
     if (source && source.url !== track.url && replacement === attempt)
       await applySource(track, source, attempt);
   } catch {

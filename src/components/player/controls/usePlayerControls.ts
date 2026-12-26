@@ -10,13 +10,12 @@ import useTPControls from '@hooks/useTPControls';
 import noxPlayingList from '@stores/playingList';
 import { NoxRepeatMode } from '@enums/RepeatMode';
 import usePlaylistCRUD from '@hooks/usePlaylistCRUD';
-import { getABRepeatNormalized } from '@utils/db/sqlAPI';
 import { useTrackStore } from '@hooks/useActiveTrack';
 import useSponsorBlock from './useSponsorBlock';
-import { TPSeek } from '@stores/RNObserverStore';
 import {
   onAPMPlaybackActiveTrackChanged,
   onAPMProgress,
+  onRepeatTrackReady,
 } from '@services/APMPlayback';
 
 const { getState } = noxPlayingList;
@@ -117,19 +116,14 @@ export default function usePlayerControls() {
     if (!loadingTracker.current || playmode !== NoxRepeatMode.RepeatTrack) {
       return;
     }
-    const newABRepeat = await getABRepeatNormalized(currentPlayingId);
-    if (newABRepeat.a === 0) return;
-    loadingTracker.current = false;
-    if (skipARepeat) {
-      setSkipARepeat(false);
-    } else {
-      const trackDuration = (await TrackPlayer.getProgress()).duration;
-      TPSeek(
-        resumePlayback && newABRepeat.resumePlayback !== -1
-          ? newABRepeat.resumePlayback
-          : trackDuration * newABRepeat.a,
-      );
-    }
+    await onRepeatTrackReady({
+      currentPlayingId,
+      loadingTracker,
+      skipARepeat,
+      setSkipARepeat,
+      setBRepeatDuration,
+      resumePlayback,
+    });
   });
 
   useTrackPlayerEvents([Event.PlaybackActiveTrackChanged], async event => {

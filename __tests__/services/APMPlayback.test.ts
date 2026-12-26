@@ -4,6 +4,7 @@ import {
   isSourceReplacement,
   onAPMPlaybackActiveTrackChanged,
   onAPMReady,
+  onRepeatTrackReady,
 } from '../../src/services/APMPlayback';
 import { getABRepeatNormalized } from '../../src/utils/db/sqlAPI';
 import { TPSeek } from '../../src/stores/RNObserverStore';
@@ -92,6 +93,97 @@ it('cancels a pending seek on queue reset', async () => {
   progress.mockResolvedValue({ duration: 200 });
   await onAPMReady();
   expect(TPSeek).not.toHaveBeenCalled();
+});
+
+const queueRepeat = async (id: string) => {
+  const track = { song: { id }, url: id, iosItemId: id };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+  await onAPMPlaybackActiveTrackChanged({
+    event: { track, lastPosition: 0 },
+    setABRepeat,
+    setBRepeatDuration,
+    resumePlayback: false,
+  });
+};
+
+it('keeps A and B when the duration arrives before the item accepts seeks', async () => {
+  progress.mockResolvedValue({ duration: 200 });
+  jest.mocked(TPSeek).mockResolvedValueOnce(false).mockResolvedValue(true);
+  await queueRepeat('early');
+  expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
+  expect(TPSeek).toHaveBeenCalledTimes(1);
+  await Promise.all([onAPMReady(), onAPMReady()]);
+  await onAPMReady();
+  expect(TPSeek).toHaveBeenCalledTimes(2);
+  expect(TPSeek).toHaveBeenLastCalledWith(50, 'early');
+});
+
+it('does not restore a rejected seek over the next song', async () => {
+  await queueRepeat('old');
+  progress.mockResolvedValue({ duration: 200 });
+  jest
+    .mocked(TPSeek)
+    .mockImplementationOnce(async () => {
+      await queueRepeat('next');
+      return false;
+    })
+    .mockResolvedValue(true);
+  await onAPMReady();
+  await onAPMReady();
+  expect(TPSeek).toHaveBeenCalledTimes(2);
+  expect(TPSeek).toHaveBeenLastCalledWith(50, 'next');
+});
+
+it('does not let the repeat-one Ready handler replace a recovery seek', async () => {
+  const track = {
+    song: { id: 'first' },
+    url: 'new',
+    iosItemId: 'new',
+    iosRestoresPosition: true,
+  };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+  progress.mockResolvedValue({ duration: 200 });
+  const loadingTracker = { current: true };
+  await onRepeatTrackReady({
+    currentPlayingId: 'first',
+    loadingTracker,
+    skipARepeat: false,
+    setSkipARepeat: jest.fn(),
+    setBRepeatDuration,
+    resumePlayback: false,
+  });
+  expect(loadingTracker.current).toBe(false);
+  expect(TPSeek).not.toHaveBeenCalled();
+});
+
+it('preserves repeat-one seeking and crossfade suppression on ordinary loads', async () => {
+  const track = { song: { id: 'first' }, url: 'normal', iosItemId: 'normal' };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+  progress.mockResolvedValue({ duration: 200 });
+  const setSkipARepeat = jest.fn();
+  const settings = {
+    currentPlayingId: 'first',
+    setSkipARepeat,
+    setBRepeatDuration,
+    resumePlayback: false,
+  };
+  await onRepeatTrackReady({
+    ...settings,
+    skipARepeat: true,
+    loadingTracker: { current: true },
+  });
+  expect(setSkipARepeat).toHaveBeenCalledWith(false);
+  expect(TPSeek).not.toHaveBeenCalled();
+  await onRepeatTrackReady({
+    ...settings,
+    skipARepeat: false,
+    loadingTracker: { current: true },
+  });
+  expect(TPSeek).toHaveBeenCalledTimes(1);
+  expect(TPSeek).toHaveBeenCalledWith(50, 'normal');
 });
 
 it('distinguishes a source replacement from a repeat or another queue slot', () => {

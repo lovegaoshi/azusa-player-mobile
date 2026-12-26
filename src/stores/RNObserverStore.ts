@@ -10,9 +10,17 @@ const store = create<Store>(() => ({ RNTPPlay: 0, RNTPSeek: 0 }));
 
 export default store;
 
+const recordSeek = () => store.setState(v => ({ RNTPSeek: v.RNTPSeek + 1 }));
+
+const seekItem = async (position: number, id: string) => {
+  const accepted = await TrackPlayer.seekTo(position, id);
+  if (accepted) recordSeek();
+  return accepted;
+};
+
 export const TPSeek = (position: number, iosItemId?: string) => {
-  store.setState(v => ({ RNTPSeek: v.RNTPSeek + 1 }));
-  if (iosItemId) return TrackPlayer.seekTo(position, iosItemId);
+  if (iosItemId) return seekItem(position, iosItemId);
+  recordSeek();
   return TrackPlayer.seekTo(position);
 };
 export const TPPlay = () => {
