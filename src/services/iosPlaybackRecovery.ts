@@ -15,17 +15,72 @@ const recoverable = new Set([
 ]);
 const recovering = new Set<string>();
 
+interface Replacement {
+  track: Track;
+  position: number;
+  // Keep the remaining mirrors off the local file. If the file is evicted
+  // or rejected, continue with the remote source without retrying the file.
+  cacheOrigin?: Track;
+}
+let replacement: Replacement | undefined;
+
+// A new resolution of the same song is a different playback attempt.
+export const isSameSource = (current: Track | undefined, expected: Track) =>
+  !!current &&
+  current.url === expected.url &&
+  current.song?.id === expected.song?.id &&
+  current.song?.bvid === expected.song?.bvid &&
+  current.urlRefreshTimeStamp === expected.urlRefreshTimeStamp;
+
+export const onIOSActiveTrackChanged = (track?: Track) => {
+  if (replacement && !isSameSource(track, replacement.track))
+    replacement = undefined;
+};
+
+export const loadIOSReplacement = async (next: Replacement) => {
+  // load() keeps playWhenReady, including a pause during the request.
+  // Register first in case the native state event precedes the promise.
+  replacement = next;
+  try {
+    await TrackPlayer.load(next.track);
+  } catch (error) {
+    if (replacement === next) replacement = undefined;
+    throw error;
+  }
+};
+
+export const onIOSPlaybackReady = async () => {
+  // load() resolves before AVPlayer has installed an item. Seeking during
+  // that gap would let SwiftAudioEx apply the position to the next song.
+  const pending = replacement;
+  if (!pending || !(pending.position > 0)) return;
+  const [{ state }, active] = await Promise.all([
+    TrackPlayer.getPlaybackState(),
+    TrackPlayer.getActiveTrack(),
+  ]);
+  if (
+    pending !== replacement ||
+    (state !== State.Ready && state !== State.Playing) ||
+    !isSameSource(active, pending.track)
+  )
+    return;
+  // Invalidate any concurrent Ready/Playing handler that read the old value.
+  replacement = { ...pending, position: 0 };
+  await TPSeek(pending.position);
+};
+
 const nextSource = async (
   song: NoxMedia.Song,
-  backups?: string[],
+  backups: string[] | undefined,
+  triedCache: boolean,
 ): Promise<NoxNetwork.PlaybackSource | undefined> => {
   const cache = NoxCache.noxMediaCache;
-  // The entry is removed as soon as conversion finishes, even if a cache
-  // lookup or a request for an alternative URL is still in flight.
+  // Capture the promise before awaiting the lookup: settled entries are removed.
   const download = appStore.getState().downloadPromiseMap[song.id];
-  // A missing or unreadable cache must not prevent network failover.
-  const cached = await cache.loadCacheMedia(song).catch(() => undefined);
-  if (cached) return { url: cached };
+  if (!triedCache) {
+    const cached = await cache.loadCacheMedia(song).catch(() => undefined);
+    if (cached) return { url: cached };
+  }
   if (backups?.length) {
     return { url: backups[0], biliBackupUrls: backups.slice(1) };
   }
@@ -43,68 +98,69 @@ const nextSource = async (
       logger.warn(`[iOS playback] ${song.id} no HTML5 alternative`);
     }
   }
-  // A conversion can finish before or after AVFoundation reports the error.
-  if (download) {
+  if (!triedCache && download) {
     await download;
     const url = await cache.loadCacheMedia(song);
     if (url) return { url };
   }
 };
 
+const applySource = async (
+  track: Track,
+  origin: Track,
+  source: NoxNetwork.PlaybackSource,
+  previous?: Replacement,
+) => {
+  const [progress, playback, active] = await Promise.all([
+    TrackPlayer.getProgress(),
+    TrackPlayer.getPlaybackState(),
+    TrackPlayer.getActiveTrack(),
+  ]);
+  if (playback.state !== State.Error || !active || !isSameSource(active, track))
+    return;
+
+  const local = source.url.startsWith('file://');
+  const dash = !!source.biliBackupUrls;
+  const remoteType = dash ? 'backup' : 'HTML5';
+  logger.warn(
+    `[iOS playback] ${track.song.id} → ${local ? 'cache' : remoteType}`,
+  );
+  await loadIOSReplacement({
+    track: {
+      ...active,
+      url: source.url,
+      headers: local ? {} : customReqHeader(source.url),
+      contentType: dash ? origin.contentType : undefined,
+      biliBackupUrls: source.biliBackupUrls,
+      urlRefreshTimeStamp: dash ? origin.urlRefreshTimeStamp : Date.now(),
+    },
+    position: progress.position || previous?.position || 0,
+    cacheOrigin: local ? track : previous?.cacheOrigin,
+  });
+};
+
 export const recoverIOSPlayback = async (track: Track, code: string) => {
   const song: NoxMedia.Song | undefined = track.song;
-  if (
-    !song ||
-    song.isLive ||
-    !recoverable.has(code) ||
-    !/^https?:\/\//i.test(track.url)
-  ) {
-    return;
-  }
+  if (!song || song.isLive || !recoverable.has(code)) return;
+  const previous =
+    replacement && isSameSource(track, replacement.track)
+      ? replacement
+      : undefined;
+  const origin = /^https?:\/\//i.test(track.url)
+    ? track
+    : previous?.cacheOrigin;
+  if (!origin) return;
   const key = `${song.bvid}|${song.id}|${track.urlRefreshTimeStamp}|${track.url}`;
   if (recovering.has(key)) return;
   recovering.add(key);
   try {
-    const source = await nextSource(song, track.biliBackupUrls);
-    if (!source || source.url === track.url) return;
-    const [progress, playback, active] = await Promise.all([
-      TrackPlayer.getProgress(),
-      TrackPlayer.getPlaybackState(),
-      TrackPlayer.getActiveTrack(),
-    ]);
-    if (
-      playback.state !== State.Error ||
-      active?.song?.id !== song.id ||
-      active.song.bvid !== song.bvid ||
-      active?.url !== track.url ||
-      active.urlRefreshTimeStamp !== track.urlRefreshTimeStamp
-    )
-      return;
-
-    const local = source.url.startsWith('file://');
-    const dash = !!source.biliBackupUrls;
-    logger.warn(
-      `[iOS playback] ${song.id} ${code} → ${local ? 'cache' : dash ? 'backup' : 'HTML5'}`,
+    const source = await nextSource(
+      song,
+      origin.biliBackupUrls,
+      !!previous?.cacheOrigin,
     );
-    // iOS load() replaces only the active item and keeps playWhenReady.
-    // Calling play() here would undo a pause while resolving a fallback.
-    await TrackPlayer.load({
-      ...active,
-      url: source.url,
-      headers: local ? {} : customReqHeader(source.url),
-      contentType: dash ? active.contentType : undefined,
-      biliBackupUrls: source.biliBackupUrls,
-      urlRefreshTimeStamp: dash ? track.urlRefreshTimeStamp : Date.now(),
-    });
-    if (progress.position > 0) {
-      const replacement = await TrackPlayer.getActiveTrack();
-      if (
-        replacement?.url === source.url &&
-        replacement.song?.id === song.id &&
-        replacement.song.bvid === song.bvid
-      )
-        await TPSeek(progress.position);
-    }
+    if (source && source.url !== track.url)
+      await applySource(track, origin, source, previous);
   } catch {
     logger.warn(`[iOS playback] ${song.id} recovery failed (${code})`);
   } finally {

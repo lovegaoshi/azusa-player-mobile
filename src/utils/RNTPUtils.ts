@@ -149,7 +149,9 @@ const _resolveAndCache = async ({
   notify = false,
 }: ResolveAndCache) => {
   const resolvedUrl = await resolver({ song, iOS: isIOS });
-  logger.debug(`[resolver] resolved ${song.bvid} to ${resolvedUrl.url}`);
+  logger.debug(
+    `[resolver] resolved ${song.bvid} to ${resolvedUrl.url?.split('?')[0]}`,
+  );
   // a dry run doesnt cache to disk, but does resolve to the cached map.
   if (dry) return { resolvedUrl };
   const { downloadPromiseMap, fadeIntervalMs } = getState();
@@ -163,13 +165,14 @@ const _resolveAndCache = async ({
         notify,
       }),
     );
-  previousDownloadProgress.then(() => {
-    logger.debug(
-      `[cache] ${song.parsedName} completed. now clearing cache and set R128gain...`,
-    );
-    parseSongR128gain(song, fadeIntervalMs);
-    resetResolvedURL(song);
-  });
+  // Handle background failures here. Explicit downloads still receive the
+  // original promise, including its rejection, through resolveCachedPath.
+  previousDownloadProgress
+    .then(() => {
+      resetResolvedURL(song);
+      return parseSongR128gain(song, fadeIntervalMs);
+    })
+    .catch(() => logger.warn(`[Cache] could not prepare audio for ${song.id}`));
   return {
     resolvedUrl,
     downloadPromise: previousDownloadProgress,

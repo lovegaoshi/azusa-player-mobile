@@ -1,6 +1,10 @@
 import TrackPlayer, { State, Track } from 'react-native-track-player';
 
-import { recoverIOSPlayback } from '../../src/services/iosPlaybackRecovery';
+import {
+  onIOSActiveTrackChanged,
+  onIOSPlaybackReady,
+  recoverIOSPlayback,
+} from '../../src/services/iosPlaybackRecovery';
 import appStore, { addDownloadPromise } from '../../src/stores/appStore';
 import { wbiQuery } from '../../src/stores/wbi';
 import cache from '../../src/utils/Cache';
@@ -8,7 +12,12 @@ import { resolveUrl } from '../../src/utils/songOperations';
 
 jest.mock('react-native-track-player', () => ({
   __esModule: true,
-  State: { Error: 'error', Playing: 'playing' },
+  State: {
+    Error: 'error',
+    Ready: 'ready',
+    Playing: 'playing',
+    Loading: 'loading',
+  },
   default: {
     getActiveTrack: jest.fn(),
     getPlaybackState: jest.fn(),
@@ -67,6 +76,7 @@ const response = (data: unknown) => ({ json: async () => ({ data }) });
 
 beforeEach(() => {
   jest.resetAllMocks();
+  onIOSActiveTrackChanged();
   loadCache.mockResolvedValue(undefined);
   appStore.setState({ cachedResolveURLMap: {}, downloadPromiseMap: {} });
   player.getActiveTrack.mockResolvedValue(track);
@@ -173,7 +183,7 @@ it('keeps the current song and playback position, then tries HTML5 only once', a
     contentType: 'audio/mp4',
     biliBackupUrls: [],
   });
-  expect(player.seekTo).toHaveBeenCalledWith(23);
+  expect(player.seekTo).not.toHaveBeenCalled();
   expect(query).not.toHaveBeenCalled();
   query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
   await recoverIOSPlayback(next, 'ios_failed_to_load_resource');
@@ -188,6 +198,70 @@ it('keeps the current song and playback position, then tries HTML5 only once', a
   expect(player.load).toHaveBeenCalledTimes(2);
   expect(query).toHaveBeenCalledTimes(1);
   expect(player.play).not.toHaveBeenCalled();
+});
+
+it('continues past a rejected cached file without retrying it or losing the original position', async () => {
+  loadCache.mockResolvedValue('file:///cache/old.mp3');
+  player.getProgress.mockResolvedValueOnce({
+    position: 23,
+    duration: 261,
+    buffered: 50,
+  });
+  player.load.mockImplementation(async replacement => {
+    onIOSActiveTrackChanged(replacement);
+    player.getActiveTrack.mockResolvedValue(replacement);
+  });
+  await recoverIOSPlayback(track, error);
+  const file = player.load.mock.calls[0][0];
+  expect(file.url).toBe('file:///cache/old.mp3');
+  expect(file.contentType).toBeUndefined();
+  await recoverIOSPlayback(file, 'ios_failed_to_load_resource');
+  const mirror = player.load.mock.calls[1][0];
+  expect(mirror).toMatchObject({ url: backup, contentType: 'audio/mp4' });
+  query.mockResolvedValue(response({ durl: [{ url: mp4 }] }));
+  await recoverIOSPlayback(mirror, error);
+  expect(player.load.mock.calls[2][0].url).toBe(mp4);
+  expect(loadCache).toHaveBeenCalledTimes(1);
+  expect(player.seekTo).not.toHaveBeenCalled();
+  player.getPlaybackState.mockResolvedValue({ state: State.Playing });
+  await onIOSPlaybackReady();
+  expect(player.seekTo).toHaveBeenCalledWith(23);
+});
+
+it('restores the position only once when the replacement is actually ready', async () => {
+  player.getProgress.mockResolvedValue({
+    position: 23,
+    duration: 261,
+    buffered: 30,
+  });
+  await recoverIOSPlayback(track, error);
+  const next = player.load.mock.calls[0][0];
+  player.getActiveTrack.mockResolvedValue(next);
+  onIOSActiveTrackChanged(next);
+  player.getPlaybackState.mockResolvedValue({ state: State.Loading });
+  await onIOSPlaybackReady();
+  expect(player.seekTo).not.toHaveBeenCalled();
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  await Promise.all([onIOSPlaybackReady(), onIOSPlaybackReady()]);
+  expect(player.seekTo).toHaveBeenCalledTimes(1);
+  expect(player.seekTo).toHaveBeenCalledWith(23);
+});
+
+it('discards a deferred position when skipping away and back before readiness', async () => {
+  player.getProgress.mockResolvedValue({
+    position: 23,
+    duration: 261,
+    buffered: 30,
+  });
+  await recoverIOSPlayback(track, error);
+  const next = player.load.mock.calls[0][0];
+  onIOSActiveTrackChanged(next);
+  onIOSActiveTrackChanged({ ...next, song: { id: 'other' } });
+  onIOSActiveTrackChanged(next);
+  player.getActiveTrack.mockResolvedValue(next);
+  player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+  await onIOSPlaybackReady();
+  expect(player.seekTo).not.toHaveBeenCalled();
 });
 
 it('uses the completed file for this song, never a raw path with an audio/mp4 override', async () => {
@@ -230,22 +304,27 @@ it('clears previous DASH hints when re-resolving a cached MP3', async () => {
   expect(query).not.toHaveBeenCalled();
 });
 
-it('does not seek after the user has changed the song during load', async () => {
-  player.getProgress.mockResolvedValue({
-    position: 10,
-    buffered: 12,
-    duration: 261,
-  });
-  player.load.mockImplementation(async replacement => {
-    player.getActiveTrack.mockResolvedValue({
-      ...replacement,
-      song: { id: 'changed' },
+it.each([{ song: { id: 'changed' } }, { urlRefreshTimeStamp: 456 }])(
+  'does not seek after a change or refresh during load (%#)',
+  async change => {
+    player.getProgress.mockResolvedValue({
+      position: 10,
+      buffered: 12,
+      duration: 261,
     });
-  });
-  await recoverIOSPlayback(track, error);
-  expect(player.load).toHaveBeenCalledTimes(1);
-  expect(player.seekTo).not.toHaveBeenCalled();
-});
+    player.load.mockImplementation(async replacement => {
+      player.getActiveTrack.mockResolvedValue({
+        ...replacement,
+        ...change,
+      });
+    });
+    await recoverIOSPlayback(track, error);
+    expect(player.load).toHaveBeenCalledTimes(1);
+    player.getPlaybackState.mockResolvedValue({ state: State.Ready });
+    await onIOSPlaybackReady();
+    expect(player.seekTo).not.toHaveBeenCalled();
+  },
+);
 
 it('ignores duplicate failures while the first retry is in flight', async () => {
   await Promise.all([
@@ -300,8 +379,10 @@ it('does not retry an invalid HTML5 response or an unrelated source', async () =
   expect(player.load).not.toHaveBeenCalled();
 });
 
-it('allows the same track to be cached again after a network failure', async () => {
-  await addDownloadPromise(song, Promise.reject(new Error('offline')));
+it('reports a failed explicit download and permits a retry', async () => {
+  await expect(
+    addDownloadPromise(song, Promise.reject(new Error('offline'))),
+  ).rejects.toThrow('offline');
   expect(appStore.getState().downloadPromiseMap[song.id]).toBeUndefined();
   await expect(
     addDownloadPromise(song, Promise.resolve('/tmp/file.mp3')),

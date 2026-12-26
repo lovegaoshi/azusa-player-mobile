@@ -2,6 +2,8 @@ import TrackPlayer, {
   Event,
   State,
   RepeatMode,
+  PlaybackErrorEvent,
+  Track,
 } from 'react-native-track-player';
 import { DeviceEventEmitter } from 'react-native';
 
@@ -30,10 +32,17 @@ import APMWidgetModule from '@specs/NativeWidgetModule';
 import {
   APMPlaybackActiveTrackChangedCallback,
   APMProgressCallback,
+  isSourceReplacement,
   onAPMReady,
 } from './APMPlayback';
 import { eventListeners, Events } from './events';
-import { recoverIOSPlayback } from './iosPlaybackRecovery';
+import {
+  isSameSource,
+  loadIOSReplacement,
+  onIOSActiveTrackChanged,
+  onIOSPlaybackReady,
+  recoverIOSPlayback,
+} from './iosPlaybackRecovery';
 import { startupMark } from '@utils/startupProfile';
 
 // This module (and its whole import graph) has now been evaluated. Reaching
@@ -49,6 +58,64 @@ const lastPlayedDuration: { val?: number } = { val: 0 };
 /** Last song this service saw active, to tell a track change from a load. */
 let lastSeenSongId = '';
 let refetchThrottleGuard = 0;
+
+const refreshFailedTrack = async (track: Track, now: number) => {
+  const progress = await TrackPlayer.getProgress();
+  logger.debug(`[ResolveURL] re-resolving track ${track.title}`);
+  const metadata = await resolveAndCache({ song: track.song });
+  if (isIOS && (!metadata.url || metadata.url === NULL_TRACK.url))
+    throw new Error('No playable URL after refresh');
+  if (isIOS && (await TrackPlayer.getPlaybackState()).state !== State.Error)
+    return;
+  const active = await TrackPlayer.getActiveTrack();
+  if (!active || !isSameSource(active, track)) return;
+  const refreshed = { ...active, ...metadata, urlRefreshTimeStamp: now };
+  if (isIOS) {
+    await loadIOSReplacement({ track: refreshed, position: progress.position });
+  } else {
+    await TrackPlayer.load(refreshed);
+    await TPSeek(progress.position);
+    TPPlay();
+  }
+  refetchThrottleGuard = now;
+};
+
+const onPlaybackError = async (error: PlaybackErrorEvent) => {
+  const track = await TrackPlayer.getActiveTrack();
+  if (!track?.song) return;
+  const now = Date.now();
+  if (
+    now - track.urlRefreshTimeStamp > 3600000 &&
+    track.urlRefreshTimeStamp - refetchThrottleGuard > 10000
+  ) {
+    try {
+      await refreshFailedTrack(track, now);
+      return;
+    } catch {
+      logger.warn(`[ResolveURL] failed to refresh ${track.song.id}`);
+    }
+  } else if (error.message?.toLowerCase().includes('ffmpeg')) {
+    TPPlay();
+    return;
+  }
+  if (isIOS) await recoverIOSPlayback(track, error.code);
+};
+
+const prefetchNextSong = async (current: NoxMedia.Song) => {
+  const index = await TrackPlayer.getActiveTrackIndex();
+  const queue = await TrackPlayer.getQueue();
+  if (index !== queue.length - 1 || queue[index]?.song?.id !== current.id)
+    return;
+  const nextSong = getNextSong(current);
+  if (!nextSong) return;
+  const { prefetchTrack, cacheSize } = useNoxSetting.getState().playerSetting;
+  logger.debug(`[ResolveURL] prefetching ${nextSong.name}`);
+  resolveAndCache({
+    song: nextSong,
+    dry: !(prefetchTrack && cacheSize > 2),
+    resolver: ({ song }) => resolveUrl({ song, prefetch: true, iOS: isIOS }),
+  });
+};
 
 export async function additionalPlaybackService({
   noInterruption = false,
@@ -90,6 +157,14 @@ export async function additionalPlaybackService({
   });
 
   lastPlayedDuration.val = lastPlayDuration;
+  // Duration can become available after Ready. This is a no-op unless an
+  // A/B or resume seek is pending, including when the UI is not mounted.
+  TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, onAPMReady);
+  if (isIOS) {
+    TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, event =>
+      onIOSActiveTrackChanged(event.track),
+    );
+  }
   TrackPlayer.addEventListener(Event.PlaybackState, async event => {
     APMWidgetModule?.updateWidget?.();
     if (event.state === State.Playing) {
@@ -98,6 +173,8 @@ export async function additionalPlaybackService({
     } else {
       useNoxSetting.getState().setImmediateShowPause(true);
     }
+    if (isIOS && (event.state === State.Ready || event.state === State.Playing))
+      await onIOSPlaybackReady();
     if (event.state === State.Ready) await onAPMReady();
     if (lastPlayedDuration.val && event.state === State.Ready) {
       if ((await TrackPlayer.getActiveTrack())?.song?.id === currentPlayingID) {
@@ -108,47 +185,7 @@ export async function additionalPlaybackService({
       }
       lastPlayedDuration.val = undefined;
     }
-    if (event.state === State.Error) {
-      const currTime = Date.now();
-      const track = await TrackPlayer.getActiveTrack();
-      if (!track?.song) return;
-      if (
-        currTime - track.urlRefreshTimeStamp > 3600000 &&
-        track.urlRefreshTimeStamp - refetchThrottleGuard > 10000
-      ) {
-        try {
-          const currentProgress = await TrackPlayer.getProgress();
-          logger.debug(`[ResolveURL] re-resolving track ${track?.title}`);
-          const song = track?.song as NoxMedia.Song;
-          const updatedMetadata = await resolveAndCache({ song });
-          const currentTrack = await TrackPlayer.getActiveTrack();
-          if (
-            currentTrack?.song?.id !== song.id ||
-            currentTrack?.url !== track.url ||
-            currentTrack.urlRefreshTimeStamp !== track.urlRefreshTimeStamp ||
-            (isIOS &&
-              (await TrackPlayer.getPlaybackState()).state !== State.Error)
-          )
-            return;
-          await TrackPlayer.load({
-            ...currentTrack,
-            ...updatedMetadata,
-            urlRefreshTimeStamp: currTime,
-          });
-          if (currentProgress.position > 0)
-            await TPSeek(currentProgress.position);
-          if (!isIOS) TPPlay();
-          refetchThrottleGuard = currTime;
-        } catch {
-          logger.warn(`[ResolveURL] failed to refresh ${track.song.id}`);
-          if (isIOS) await recoverIOSPlayback(track, event.error.code);
-        }
-      } else if (event.error.message?.toLowerCase().includes('ffmpeg')) {
-        TPPlay();
-      } else if (isIOS) {
-        await recoverIOSPlayback(track, event.error.code);
-      }
-    }
+    if (event.state === State.Error) await onPlaybackError(event.error);
   });
 }
 
@@ -200,10 +237,7 @@ export async function PlaybackService() {
       const prevSongId = lastSeenSongId;
       lastSeenSongId = event.track.song.id;
       // Replacing an unplayable URL in place isn't another play or a skip.
-      const sameItem =
-        isIOS &&
-        event.lastIndex === event.index &&
-        event.lastTrack?.song?.id === event.track.song.id;
+      const sameItem = isIOS && isSourceReplacement(event);
       if (!sameItem) await increasePlaybackCount(event.track.song.id);
       await useNoxSetting.getState().setCurrentPlayingId(event.track.song.id);
       if (playerErrored) {
@@ -213,24 +247,7 @@ export async function PlaybackService() {
         );
       }
       setState({ activeTrackPlayingId: event.track.song.id });
-      // prefetch song only when there is no next item in queue!
-      if (
-        !sameItem &&
-        (await TrackPlayer.getActiveTrackIndex()) ===
-          (await TrackPlayer.getQueue()).length - 1
-      ) {
-        const playerSetting = useNoxSetting.getState().playerSetting;
-        const nextSong = getNextSong(event.track.song);
-        if (nextSong) {
-          logger.debug(`[ResolveURL] prefetching ${nextSong.name}`);
-          resolveAndCache({
-            song: nextSong,
-            dry: !(playerSetting.prefetchTrack && playerSetting.cacheSize > 2),
-            resolver: ({ song }) =>
-              resolveUrl({ song, prefetch: true, iOS: isIOS }),
-          });
-        }
-      }
+      if (!sameItem) await prefetchNextSong(event.track.song);
       // Backstop for advances that bypass performSkipToNext (RNTP moving
       // to an already-queued next track, crossfade): a parked sleep timer
       // pauses on the new track instead of fading it in. Manual skips

@@ -147,6 +147,58 @@ const chooseUrl = (data: any, choice?: string) => {
   );
 };
 
+interface DashAudio {
+  baseUrl?: string;
+  base_url?: string;
+  backupUrl?: string[];
+  backup_url?: string[];
+  mimeType?: string;
+  mime_type?: string;
+}
+
+// Some CDNs label .m4s as application/octet-stream. Prefer the manifest's
+// media type, even when the user has disabled disk caching.
+const iosDashSource = (
+  audio: DashAudio,
+): NoxNetwork.PlaybackSource | undefined => {
+  const backups = audio.backupUrl ?? audio.backup_url;
+  const candidates = [
+    audio.baseUrl ?? audio.base_url,
+    ...(Array.isArray(backups) ? backups : []),
+  ];
+  const [url, ...biliBackupUrls] = [...new Set(candidates)].filter(
+    (value): value is string =>
+      typeof value === 'string' && /^https:\/\//i.test(value),
+  );
+  if (!url) return;
+  const mime = audio.mimeType ?? audio.mime_type;
+  return {
+    url,
+    contentType:
+      typeof mime === 'string' && /^audio\//i.test(mime) ? mime : undefined,
+    biliBackupUrls,
+  };
+};
+
+const audioSource = (data: any): NoxNetwork.PlaybackSource => {
+  if (!data) throw new Error('[extractResponseJson] no audio data');
+  if (data.flac?.audio) {
+    return { url: getBestBitrate(data.dash.flac.audio).baseUrl };
+  }
+  if (data.dolby?.audio) {
+    return { url: getBestBitrate(data.dash.dolby.audio).baseUrl };
+  }
+  if (data.dash?.audio?.length) {
+    const audio = getBestBitrate(data.dash.audio);
+    if (!isIOS)
+      return { url: chooseUrl(audio, isAndroid ? undefined : 'bilivideo') };
+    const source = iosDashSource(audio);
+    if (source) return source;
+  }
+  if (data.durl?.[0]?.url) return { url: data.durl[0].url };
+  throw new Error('[extractResponseJson] no audio url');
+};
+
 /**
  * Private Util to extract json, see https://github.com/SocialSisterYi/bilibili-API-collect
  */
@@ -156,40 +208,7 @@ const extractResponseJson = (
 ): NoxNetwork.ParsedNoxMediaURL => {
   switch (field) {
     case FieldEnum.AudioUrl:
-      if (!json.data) throw new Error('[extractResponseJson] no audio data');
-      if (json.data.flac?.audio) {
-        return { url: getBestBitrate(json.data.dash.flac.audio).baseUrl };
-      } else if (json.data.dolby?.audio) {
-        return { url: getBestBitrate(json.data.dash.dolby.audio).baseUrl };
-      }
-      if (json.data.dash?.audio?.length) {
-        const audio = getBestBitrate(json.data.dash.audio);
-        if (!isIOS) {
-          return { url: chooseUrl(audio, isAndroid ? undefined : 'bilivideo') };
-        }
-        // Some CDNs label .m4s as application/octet-stream. Pass the manifest's
-        // actual media type through to AVURLAsset, even when caching is off.
-        const backups = audio.backupUrl ?? audio.backup_url;
-        const urls = [
-          ...new Set([
-            audio.baseUrl ?? audio.base_url,
-            ...(Array.isArray(backups) ? backups : []),
-          ]),
-        ].filter(url => typeof url === 'string' && /^https:\/\//i.test(url));
-        if (urls.length) {
-          const mime = audio.mimeType ?? audio.mime_type;
-          return {
-            url: urls[0],
-            contentType:
-              typeof mime === 'string' && /^audio\//i.test(mime)
-                ? mime
-                : undefined,
-            biliBackupUrls: urls.slice(1),
-          };
-        }
-      }
-      if (json.data.durl?.[0]?.url) return { url: json.data.durl[0].url };
-      throw new Error('[extractResponseJson] no audio url');
+      return audioSource(json.data);
     case FieldEnum.VideoUrl:
       return { url: chooseUrl(json.data.dash.video[0], 'bilivideo.com') };
     case FieldEnum.AudioInfo:

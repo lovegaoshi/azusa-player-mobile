@@ -1,6 +1,7 @@
 import TrackPlayer from 'react-native-track-player';
 
 import {
+  isSourceReplacement,
   onAPMPlaybackActiveTrackChanged,
   onAPMReady,
 } from '../../src/services/APMPlayback';
@@ -90,6 +91,37 @@ it('cancels a pending seek on queue reset', async () => {
   await change();
   progress.mockResolvedValue({ duration: 200 });
   await onAPMReady();
+  expect(TPSeek).not.toHaveBeenCalled();
+});
+
+it('distinguishes a source replacement from a repeat or another queue slot', () => {
+  const track = { song: { id: 'first' }, url: 'original' };
+  const event = {
+    index: 3,
+    lastIndex: 3,
+    lastPosition: 45,
+    track,
+    lastTrack: track,
+  };
+  expect(isSourceReplacement(event)).toBe(false);
+  const next = { ...event, track: { ...track, url: 'backup' } };
+  expect(isSourceReplacement(next)).toBe(true);
+  expect(isSourceReplacement({ ...next, index: 4 })).toBe(false);
+});
+
+it('restores the B cutoff without overriding an in-progress replacement seek', async () => {
+  const song = { id: 'first' };
+  const track = { song, url: 'backup' };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: 55 });
+  progress.mockResolvedValue({ duration: 200 });
+  await onAPMPlaybackActiveTrackChanged({
+    event: { track, lastTrack: { song, url: 'original' }, lastPosition: 85 },
+    setABRepeat,
+    setBRepeatDuration,
+    resumePlayback: true,
+  });
+  expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
   expect(TPSeek).not.toHaveBeenCalled();
 });
 

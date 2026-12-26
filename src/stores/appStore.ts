@@ -112,15 +112,13 @@ export const addDownloadPromise = (
   song: NoxMedia.Song,
   downloadPromise: Promise<string | void>,
 ) => {
-  const pending = downloadPromise
-    .catch(() => logger.warn(`[Cache] download failed for ${song.id}`))
-    .finally(() => {
-      const { downloadPromiseMap } = appStore.getState();
-      if (downloadPromiseMap[song.id] !== pending) return;
-      const remaining = { ...downloadPromiseMap };
-      delete remaining[song.id];
-      appStore.setState({ downloadPromiseMap: remaining });
-    });
+  const pending = downloadPromise.finally(() => {
+    const { downloadPromiseMap } = appStore.getState();
+    if (downloadPromiseMap[song.id] !== pending) return;
+    const remaining = { ...downloadPromiseMap };
+    delete remaining[song.id];
+    appStore.setState({ downloadPromiseMap: remaining });
+  });
   appStore.setState(state => ({
     downloadPromiseMap: { ...state.downloadPromiseMap, [song.id]: pending },
   }));

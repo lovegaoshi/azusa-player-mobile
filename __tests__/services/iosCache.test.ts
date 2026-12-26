@@ -77,7 +77,7 @@ it('exposes only the verified MP3 and does not switch tracks from a prefetch', a
 
 it('does not publish an HTTP error page to the cache', async () => {
   mockResponse(403);
-  await save();
+  await expect(save()).rejects.toThrow('HTTP 403');
   expect(probeMetadata).not.toHaveBeenCalled();
   expect(cache.noxMediaCache.peekCache(song)).toBeUndefined();
   expect(RNFetchBlob.fs.unlink).toHaveBeenCalledWith('/cache/file.m4s');
@@ -85,13 +85,13 @@ it('does not publish an HTTP error page to the cache', async () => {
 
 it('rejects missing duration and failed MP3 conversion', async () => {
   jest.mocked(probeMetadata).mockResolvedValueOnce(undefined);
-  await save();
+  await expect(save()).rejects.toThrow('Invalid duration');
   expect(ffmpegToMP3).not.toHaveBeenCalled();
   jest
     .mocked(probeMetadata)
     .mockResolvedValueOnce({ duration: '261.1' })
     .mockResolvedValueOnce({ duration: 'N/A' });
-  await save();
+  await expect(save()).rejects.toThrow('Invalid converted audio');
   expect(cache.noxMediaCache.peekCache(song)).toBeUndefined();
   expect(RNFetchBlob.fs.unlink).toHaveBeenCalledWith('/cache/file.m4s.mp3');
 });

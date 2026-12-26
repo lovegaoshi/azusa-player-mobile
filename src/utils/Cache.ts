@@ -134,10 +134,9 @@ class NoxMediaCache {
           throw new Error('Invalid converted audio');
         }
       }
-    } catch {
-      logger.warn(`[Cache] could not prepare audio for ${song.id}`);
+    } catch (error) {
       await RNFetchBlob.fs.unlink(finalPath).catch(() => undefined);
-      return;
+      throw error;
     }
     this.cache.set(noxCacheKey(song), finalPath);
     addDownloadProgress(song, 100);

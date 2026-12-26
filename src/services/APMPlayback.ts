@@ -33,18 +33,6 @@ let trackChange = 0;
 let pendingRepeat:
   { songId: string; apply: (duration: number) => void } | undefined;
 
-const applyRepeat = (songId: string, duration: number) => {
-  if (
-    pendingRepeat?.songId !== songId ||
-    !Number.isFinite(duration) ||
-    duration <= 0
-  )
-    return;
-  const { apply } = pendingRepeat;
-  pendingRepeat = undefined;
-  apply(duration);
-};
-
 export const onAPMReady = async () => {
   const repeat = pendingRepeat;
   if (!repeat) return;
@@ -52,8 +40,15 @@ export const onAPMReady = async () => {
     TrackPlayer.getProgress(),
     TrackPlayer.getActiveTrack(),
   ]);
-  if (repeat === pendingRepeat && active?.song?.id === repeat.songId)
-    applyRepeat(repeat.songId, duration);
+  if (
+    repeat !== pendingRepeat ||
+    active?.song?.id !== repeat.songId ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  )
+    return;
+  pendingRepeat = undefined;
+  repeat.apply(duration);
 };
 
 interface OnAPMProgress {
@@ -96,9 +91,8 @@ export const onAPMProgress = async ({
   performSkipToNext,
 }: OnAPMProgress) => {
   const { fadeIntervalMs, fadeIntervalSec } = appStore.getState();
-  const currentSongId = track?.song?.id ?? '';
-  applyRepeat(currentSongId, event.duration);
   saveLastPlayDuration(event.position);
+  const currentSongId = track?.song?.id ?? '';
   resumePlayback && setResumePlayback(currentSongId, event.position);
   if (sbSkip) {
     return TPSeek(sbSkip);
@@ -240,6 +234,22 @@ export const onAPMProgress = async ({
   }
 };
 
+// A second occurrence in the queue or a repeat of the same item still
+// counts as a play. Only a change of source in the same slot is a retry.
+export const isSourceReplacement = ({
+  track,
+  lastTrack,
+  index,
+  lastIndex,
+}: PlaybackActiveTrackChangedEvent) =>
+  !!track?.song &&
+  !!lastTrack?.song &&
+  index === lastIndex &&
+  track.song.id === lastTrack.song.id &&
+  track.song.bvid === lastTrack.song.bvid &&
+  (track.url !== lastTrack.url ||
+    track.urlRefreshTimeStamp !== lastTrack.urlRefreshTimeStamp);
+
 interface OnAPMPlaybackActiveTrackChanged {
   event: PlaybackActiveTrackChangedEvent;
   initSponsorBlock?: (song?: NoxMedia.Song) => void;
@@ -271,9 +281,7 @@ export const onAPMPlaybackActiveTrackChanged = async ({
     `[SongReady] logging ABRepeat as ${JSON.stringify(newABRepeat)}`,
   );
   setABRepeat([newABRepeat.a, newABRepeat.b]);
-  const replaced =
-    event.lastTrack?.song?.id === song.id &&
-    event.lastTrack?.url !== event.track?.url;
+  const replaced = isSourceReplacement(event);
   if (setCurrentPlaying(song) && !loadingTracker?.current && !replaced) return;
   if (loadingTracker) {
     loadingTracker.current = false;
