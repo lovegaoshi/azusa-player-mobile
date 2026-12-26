@@ -8,6 +8,7 @@ import { getR128Gain } from '@utils/db/sqlAPI';
 import { setR128Gain as setR128GainSQL } from '@utils/db/sqlStorage';
 import { r128gain, setR128Gain } from '@utils/ffmpeg/ffmpeg';
 import { Source } from '@enums/MediaFetch';
+import { isIOS } from '@utils/RNUtils';
 
 export const DEFAULT_NULL_URL = 'NULL';
 export const NULL_TRACK = { url: DEFAULT_NULL_URL, urlRefreshTimeStamp: 0 };
@@ -106,6 +107,11 @@ export const resolveUrl = async ({
       // Clear DASH metadata when a reload replaces the remote track in place.
       contentType: cachedUrl ? undefined : url.contentType,
       biliBackupUrls: cachedUrl ? undefined : url.biliBackupUrls,
+      iosBiliCache:
+        isIOS &&
+        !!cachedUrl &&
+        !song.localPath &&
+        song.source === Source.bilivideo,
       headers: customReqHeader(url.url),
       userAgent: DEFAULT_UA,
       urlRefreshTimeStamp: Date.now(),

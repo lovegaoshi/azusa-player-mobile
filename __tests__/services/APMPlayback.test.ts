@@ -137,6 +137,24 @@ it('does not apply a pending seek to a newly active item before its change event
   expect(TPSeek).not.toHaveBeenCalled();
 });
 
+it('ignores the duration of an identical song in a different iOS queue entry', async () => {
+  const track = { song: { id: 'first' }, url: 'same', iosItemId: 'old' };
+  jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+  getRepeat.mockResolvedValue({ a: 0.5, b: 1, resumePlayback: -1 });
+  await onAPMPlaybackActiveTrackChanged({
+    event: { track, lastPosition: 0 },
+    setABRepeat,
+    setBRepeatDuration,
+    resumePlayback: false,
+  });
+  progress.mockResolvedValue({ duration: 200 });
+  jest
+    .mocked(TrackPlayer.getActiveTrack)
+    .mockResolvedValue({ ...track, iosItemId: 'new' });
+  await onAPMReady();
+  expect(TPSeek).not.toHaveBeenCalled();
+});
+
 it('ignores a late AB lookup after a rapid track change', async () => {
   let finish!: (value: unknown) => void;
   getRepeat.mockReturnValueOnce(
@@ -154,3 +172,27 @@ it('ignores a late AB lookup after a rapid track change', async () => {
   expect(setABRepeat).toHaveBeenCalledWith([0, 1]);
   expect(TPSeek).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  'preserves the B cutoff after a zero-position intermediate failure (restoring %s)',
+  async iosRestoresPosition => {
+    const song = { id: 'first' };
+    const track = { song, url: 'backup', iosRestoresPosition };
+    jest.mocked(TrackPlayer.getActiveTrack).mockResolvedValue(track);
+    getRepeat.mockResolvedValue({ a: 0.25, b: 0.75, resumePlayback: -1 });
+    progress.mockResolvedValue({ duration: 200 });
+    await onAPMPlaybackActiveTrackChanged({
+      event: {
+        track,
+        lastTrack: { song, url: 'file:///cache/missing.mp3' },
+        lastPosition: 0,
+      },
+      setABRepeat,
+      setBRepeatDuration,
+      resumePlayback: false,
+    });
+    expect(setBRepeatDuration).toHaveBeenLastCalledWith(150);
+    if (iosRestoresPosition) expect(TPSeek).not.toHaveBeenCalled();
+    else expect(TPSeek).toHaveBeenCalledWith(50);
+  },
+);

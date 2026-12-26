@@ -1,9 +1,16 @@
 diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
 --- a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
 +++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Track.swift
-@@ -127,6 +127,12 @@ class Track: AudioItem, TimePitching, AssetOptionsProviding {
-         if let headers = headers {
-             options["AVURLAssetHTTPHeaderFieldsKey"] = headers
+@@ -31,2 +31,4 @@
+
++    // Each queue entry is distinct, including two copies of the same URL.
++    let playbackItemID = UUID().uuidString
+     private var originalObject: [String: Any] = [:]
+@@ -62,2 +64,3 @@
+         self.originalObject = self.originalObject.merging(dictionary) { (_, new) in new }
++        self.originalObject["iosItemId"] = playbackItemID
+     }
+@@ -129,2 +132,8 @@
          }
 +        // Some DASH origins serve .m4s as application/octet-stream. Only use
 +        // the explicit media type supplied by the stream resolver.
@@ -12,30 +19,50 @@ diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/Models/Tra
 +            options[AVURLAssetOverrideMIMETypeKey] = contentType
 +        }
          if #available(iOS 16, *) {
-             if let userAgent = userAgent {
-                 // there is now an official, working way to set the user-agent for every request
 diff --git a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
 --- a/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
 +++ b/node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift
-@@ -430,4 +430,6 @@
+@@ -358,3 +358,5 @@
+
+-        guard let track = Track(dictionary: trackDict) else {
++        var request = trackDict
++        let expected = request.removeValue(forKey: "iosExpectedItemId")
++        guard let track = Track(dictionary: request) else {
+             reject("invalid_track_object", "Track is missing a required key", nil)
+@@ -363,3 +365,15 @@
+
+-        player.load(item: track)
++        if let expected = expected {
++            // A skip or a manual retry can race the JS error handler.
++            let changed = player.queue.replaceCurrentItem(with: track) { current in
++                guard let id = expected as? String, let active = current as? Track else { return false }
++                return active.playbackItemID == id && self.player.playerState == .failed
++            }
++            if !changed {
++                resolve(-1)
++                return
++            }
++        } else {
++            player.load(item: track)
++        }
+         resolve(player.currentIndex)
+@@ -430,3 +444,5 @@
          print("Skipping to track:", index)
 -        try? player.jumpToItem(atIndex: index, playWhenReady: player.playerState == .playing)
 +        // A failed or buffering item can still have playWhenReady set.
 +        // Preserve that intent as well as an explicit pause during a skip.
 +        try? player.jumpToItem(atIndex: index)
 
-         // if an initialTime is passed the seek to it
 diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
 --- a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
 +++ b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/AVPlayerWrapper/AVPlayerWrapper.swift
-@@ -225,5 +225,5 @@
+@@ -225,4 +225,4 @@
      private func playbackFailed(error: AudioPlayerError.PlaybackError) {
--        state = .failed
-         self.playbackError = error
-+        state = .failed
++        self.playbackError = error
+         state = .failed
+-        self.playbackError = error
          self.delegate?.AVWrapper(failedWithError: error)
-     }
-@@ -314,5 +314,9 @@
+@@ -314,3 +314,7 @@
      func load(from url: URL, playWhenReady: Bool, options: [String: Any]? = nil) {
 -        self.playWhenReady = playWhenReady
 +        // Reassigning true after a failure triggers didSet and reloads the
@@ -44,5 +71,23 @@ diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/Swi
 +            self.playWhenReady = playWhenReady
 +        }
          self.url = url
-         self.urlOptions = options
-         self.load()
+diff --git a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/QueueManager.swift b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/QueueManager.swift
+--- a/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/QueueManager.swift
++++ b/node_modules/react-native-track-player/ios/SwiftAudioEx/Sources/SwiftAudioEx/QueueManager.swift
+@@ -290,2 +290,16 @@
+
++    // Check and replace under the same lock as jump(to:). A stale recovery
++    // must never insert into an empty queue or overwrite a different item.
++    func replaceCurrentItem(with item: Element, matching matches: (Element) -> Bool) -> Bool {
++        let changed = synchronize {
++            guard let active = current, matches(active) else { return false }
++            items[_currentIndex] = item
++            return true
++        }
++        if changed {
++            delegate?.onCurrentItemChanged()
++        }
++        return changed
++    }
++
+     /**

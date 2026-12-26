@@ -214,7 +214,8 @@ export const onAPMProgress = async ({
 // one seek, and let readiness/progress complete it instead of polling.
 let trackChange = 0;
 let pendingRepeat:
-  { songId: string; apply: (duration: number) => void } | undefined;
+  | { songId: string; iosItemId?: string; apply: (duration: number) => void }
+  | undefined;
 
 export const onAPMReady = async () => {
   const repeat = pendingRepeat;
@@ -226,6 +227,7 @@ export const onAPMReady = async () => {
   if (
     repeat !== pendingRepeat ||
     active?.song?.id !== repeat.songId ||
+    active?.iosItemId !== repeat.iosItemId ||
     !Number.isFinite(duration) ||
     duration <= 0
   )
@@ -292,12 +294,17 @@ export const onAPMPlaybackActiveTrackChanged = async ({
       ? newABRepeat.resumePlayback
       : undefined;
   if (newABRepeat.b === 1 && !(resume ?? newABRepeat.a)) return;
+  // The immediately preceding source can fail at zero while recovery
+  // still owns the original position from an earlier source.
+  const restoringPosition =
+    replaced && (event.lastPosition > 0 || event.track?.iosRestoresPosition);
   pendingRepeat = {
     songId: song.id,
+    iosItemId: event.track?.iosItemId,
     apply: trackDuration => {
       setBRepeatDuration(newABRepeat.b * trackDuration);
       const trackSeekTo = resume ?? trackDuration * newABRepeat.a;
-      if (!trackSeekTo || (replaced && event.lastPosition > 0)) return;
+      if (!trackSeekTo || restoringPosition) return;
       logger.debug(`[ABRepeat] skipping forward to ${trackSeekTo}`);
       TPSeek(trackSeekTo);
     },

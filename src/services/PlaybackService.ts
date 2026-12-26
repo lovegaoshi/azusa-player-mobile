@@ -71,7 +71,11 @@ const refreshFailedTrack = async (track: Track, now: number) => {
   if (!active || !isSameSource(active, track)) return;
   const refreshed = { ...active, ...metadata, urlRefreshTimeStamp: now };
   if (isIOS) {
-    await loadIOSReplacement({ track: refreshed, position: progress.position });
+    const loaded = await loadIOSReplacement(
+      { track: refreshed, position: progress.position },
+      active,
+    );
+    if (!loaded) return;
   } else {
     await TrackPlayer.load(refreshed);
     await TPSeek(progress.position);
@@ -85,6 +89,7 @@ const onPlaybackError = async (error: PlaybackErrorEvent) => {
   if (!track?.song) return;
   const now = Date.now();
   if (
+    (!isIOS || !track.url.startsWith('file://')) &&
     now - track.urlRefreshTimeStamp > 3600000 &&
     track.urlRefreshTimeStamp - refetchThrottleGuard > 10000
   ) {

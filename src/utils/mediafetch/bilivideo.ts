@@ -180,25 +180,39 @@ const iosDashSource = (
   };
 };
 
+// Some responses carry a single lossless representation, others an array.
+// Preserve the existing priority when a top-level format was requested,
+// and accept DASH-only FLAC/Dolby as a last resort on iOS.
+const audioGroups = (data: any) => {
+  const { dash, flac, dolby } = data;
+  return [
+    flac?.audio && (dash?.flac?.audio ?? flac.audio),
+    dolby?.audio && (dash?.dolby?.audio ?? dolby.audio),
+    dash?.audio,
+    ...(isIOS ? [dash?.flac?.audio, dash?.dolby?.audio] : []),
+  ];
+};
+
 const audioSource = (data: any): NoxNetwork.PlaybackSource => {
   if (!data) throw new Error('[extractResponseJson] no audio data');
-  if (data.flac?.audio) {
-    return { url: getBestBitrate(data.dash.flac.audio).baseUrl };
-  }
-  if (data.dolby?.audio) {
-    return { url: getBestBitrate(data.dash.dolby.audio).baseUrl };
-  }
-  if (data.dash?.audio?.length) {
-    const audio = getBestBitrate(data.dash.audio);
-    if (!isIOS)
-      return { url: chooseUrl(audio, isAndroid ? undefined : 'bilivideo') };
+  for (const group of audioGroups(data)) {
+    if (!group) continue;
+    const items = (Array.isArray(group) ? group : [group]).filter(
+      item => item && typeof item === 'object',
+    );
+    if (!items.length) continue;
+    const audio = getBestBitrate(items);
+    if (!isIOS) {
+      const url = chooseUrl(audio, isAndroid ? undefined : 'bilivideo');
+      if (url) return { url };
+      continue;
+    }
     const source = iosDashSource(audio);
     if (source) return source;
   }
   if (data.durl?.[0]?.url) return { url: data.durl[0].url };
   throw new Error('[extractResponseJson] no audio url');
 };
-
 /**
  * Private Util to extract json, see https://github.com/SocialSisterYi/bilibili-API-collect
  */

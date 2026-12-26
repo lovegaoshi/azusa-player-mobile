@@ -87,6 +87,8 @@ declare global {
      * this interface denotes the FINAL parsed resolveURL object.
      */
     export interface ResolvedNoxMediaURL extends PlaybackSource {
+      /** An app cache entry with a remote Bilibili source, never a user file. */
+      iosBiliCache?: boolean;
       duration?: number;
       artwork?: string;
       headers: {

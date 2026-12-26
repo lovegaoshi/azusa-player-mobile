@@ -1,13 +1,14 @@
 import TrackPlayer, { State, Track } from 'react-native-track-player';
+import { fetch as getNetwork } from '@react-native-community/netinfo';
 
 import { customReqHeader } from '@utils/BiliFetch';
 import NoxCache from '@utils/Cache';
 import { fetchVideoPlayUrlPromise } from '@utils/mediafetch/bilivideo';
 import { logger } from '@utils/logger';
 import appStore from '@stores/appStore';
+import { useNoxSetting } from '@stores/useApp';
 import { TPSeek } from '@stores/RNObserverStore';
 
-// RNTP reports a rejected AVURLAsset separately from a failed network load.
 const recoverable = new Set([
   'ios_track_unplayable',
   'ios_failed_to_load_resource',
@@ -15,37 +16,78 @@ const recoverable = new Set([
 ]);
 const recovering = new Set<string>();
 
+// Keep retry state separate from the loaded file. A cache hit can be
+// evicted before AVPlayer opens it, even after a failed HTML5 lookup.
+interface Alternatives {
+  backups?: string[];
+  contentType?: string;
+  triedCache: boolean;
+  resolveRemote?: boolean;
+}
+
 interface Replacement {
   track: Track;
   position: number;
-  // Keep the remaining mirrors off the local file. If the file is evicted
-  // or rejected, continue with the remote source without retrying the file.
-  cacheOrigin?: Track;
+  alternatives?: Alternatives;
 }
 let replacement: Replacement | undefined;
 
-// A new resolution of the same song is a different playback attempt.
 export const isSameSource = (current: Track | undefined, expected: Track) =>
   !!current &&
+  (!expected.iosItemId || current.iosItemId === expected.iosItemId) &&
   current.url === expected.url &&
   current.song?.id === expected.song?.id &&
   current.song?.bvid === expected.song?.bvid &&
   current.urlRefreshTimeStamp === expected.urlRefreshTimeStamp;
 
 export const onIOSActiveTrackChanged = (track?: Track) => {
-  if (replacement && !isSameSource(track, replacement.track))
-    replacement = undefined;
+  if (!replacement) return;
+  // Bind the pending item to the identity assigned by the native queue.
+  if (track && isSameSource(track, replacement.track))
+    replacement.track = track;
+  else replacement = undefined;
 };
 
-export const loadIOSReplacement = async (next: Replacement) => {
-  // load() keeps playWhenReady, including a pause during the request.
-  // Register first in case the native state event precedes the promise.
+const alternativesFor = (track: Track, triedCache = false): Alternatives => ({
+  backups: track.biliBackupUrls,
+  contentType: track.contentType,
+  triedCache,
+});
+
+const validPosition = (position: number) =>
+  Number.isFinite(position) && position > 0;
+
+export const loadIOSReplacement = async (
+  { track, position, alternatives }: Replacement,
+  expected: Track,
+) => {
+  if (!expected.iosItemId) return false;
+  const local = track.url.startsWith('file://');
+  const next: Replacement = {
+    // A cache hit during URL refresh must retain the failed entry's mirrors.
+    alternatives:
+      alternatives ?? alternativesFor(local ? expected : track, local),
+    position,
+    track: {
+      ...track,
+      iosItemId: undefined,
+      iosRestoresPosition: validPosition(position),
+    },
+  };
+  // Register before load(): the native change event may precede its promise.
+  // The iOS patch checks the expected ID under the queue lock and removes
+  // the request field. A stale request returns -1 without changing the queue.
   replacement = next;
+  let loaded = false;
   try {
-    await TrackPlayer.load(next.track);
-  } catch (error) {
-    if (replacement === next) replacement = undefined;
-    throw error;
+    const index = await TrackPlayer.load({
+      ...next.track,
+      iosExpectedItemId: expected.iosItemId,
+    });
+    loaded = index !== -1;
+    return loaded;
+  } finally {
+    if (!loaded && replacement === next) replacement = undefined;
   }
 };
 
@@ -53,8 +95,7 @@ export const onIOSPlaybackReady = async () => {
   // load() resolves before AVPlayer has installed an item. Seeking during
   // that gap would let SwiftAudioEx apply the position to the next song.
   const pending = replacement;
-  if (!pending || !Number.isFinite(pending.position) || pending.position <= 0)
-    return;
+  if (!pending || !validPosition(pending.position)) return;
   const [{ state }, active] = await Promise.all([
     TrackPlayer.getPlaybackState(),
     TrackPlayer.getActiveTrack(),
@@ -70,47 +111,80 @@ export const onIOSPlaybackReady = async () => {
   await TPSeek(pending.position);
 };
 
-const nextSource = async (
+const cachedSource = async (
   song: NoxMedia.Song,
-  backups: string[] | undefined,
-  triedCache: boolean,
+  options: Alternatives,
 ): Promise<NoxNetwork.PlaybackSource | undefined> => {
-  const cache = NoxCache.noxMediaCache;
-  // Capture the promise before awaiting the lookup: settled entries are removed.
-  const download = appStore.getState().downloadPromiseMap[song.id];
-  if (!triedCache) {
-    const cached = await cache.loadCacheMedia(song).catch(() => undefined);
-    if (cached) return { url: cached };
-  }
-  if (backups?.length) {
-    return { url: backups[0], biliBackupUrls: backups.slice(1) };
-  }
-  if (backups) {
-    // On iOS 16 AVURLAsset has no MIME override. A progressive MP4 can
-    // still play when every DASH origin returned application/octet-stream.
-    // Omit the backup list so a failed MP4 cannot restart this chain.
+  if (options.triedCache) return;
+  const url = await NoxCache.noxMediaCache
+    .loadCacheMedia(song)
+    .catch(() => undefined);
+  if (!url) return;
+  options.triedCache = true;
+  return { url };
+};
+
+const remoteSource = async (
+  song: NoxMedia.Song,
+  options: Alternatives,
+): Promise<NoxNetwork.PlaybackSource | undefined> => {
+  const params = { bvid: song.bvid, cid: song.id };
+  if (options.resolveRemote) {
+    // This song was originally resolved from the disk cache. Bypass the
+    // same cache entry to obtain a fresh DASH manifest just once.
+    options.resolveRemote = false;
+    options.backups = [];
     try {
-      return await fetchVideoPlayUrlPromise({
-        bvid: song.bvid,
-        cid: song.id,
-        iOS: true,
-      });
+      const source = await fetchVideoPlayUrlPromise(params);
+      options.backups = source.biliBackupUrls;
+      options.contentType = source.contentType;
+      return source;
+    } catch {
+      logger.warn(`[iOS playback] ${song.id} no DASH source`);
+    }
+  }
+  if (options.backups?.length) {
+    const [url, ...biliBackupUrls] = options.backups;
+    options.backups = biliBackupUrls;
+    return { url, biliBackupUrls, contentType: options.contentType };
+  }
+  if (options.backups) {
+    // Consume the last attempt before the request, even if it rejects.
+    // A progressive MP4 is also usable on iOS 16 without a MIME override.
+    options.backups = undefined;
+    try {
+      return await fetchVideoPlayUrlPromise({ ...params, iOS: true });
     } catch {
       logger.warn(`[iOS playback] ${song.id} no HTML5 alternative`);
     }
   }
-  if (!triedCache && download) {
+};
+
+const nextSource = async (
+  song: NoxMedia.Song,
+  options: Alternatives,
+): Promise<NoxNetwork.PlaybackSource | undefined> => {
+  // Capture the promise before awaiting the lookup: settled entries are removed.
+  const download = appStore.getState().downloadPromiseMap[song.id];
+  const cached = await cachedSource(song, options);
+  if (cached) return cached;
+  if (
+    useNoxSetting.getState().playerSetting.dataSaver &&
+    (await getNetwork()).type === 'cellular'
+  )
+    return;
+  const source = await remoteSource(song, options);
+  if (source) return source;
+  if (download && !options.triedCache) {
     await download;
-    const url = await cache.loadCacheMedia(song);
-    if (url) return { url };
+    return cachedSource(song, options);
   }
 };
 
 const applySource = async (
   track: Track,
-  origin: Track,
   source: NoxNetwork.PlaybackSource,
-  previous?: Replacement,
+  attempt: Replacement,
 ) => {
   const [progress, playback, active] = await Promise.all([
     TrackPlayer.getProgress(),
@@ -121,50 +195,63 @@ const applySource = async (
     return;
 
   const local = source.url.startsWith('file://');
-  const dash = !!source.biliBackupUrls;
-  const remoteType = dash ? 'backup' : 'HTML5';
+  const remoteType = source.biliBackupUrls ? 'DASH' : 'HTML5';
   logger.warn(
     `[iOS playback] ${track.song.id} → ${local ? 'cache' : remoteType}`,
   );
-  await loadIOSReplacement({
-    track: {
-      ...active,
-      url: source.url,
-      headers: local ? {} : customReqHeader(source.url),
-      contentType: dash ? origin.contentType : undefined,
-      biliBackupUrls: source.biliBackupUrls,
-      urlRefreshTimeStamp: dash ? origin.urlRefreshTimeStamp : Date.now(),
+  await loadIOSReplacement(
+    {
+      track: {
+        ...active,
+        url: source.url,
+        headers: local ? {} : customReqHeader(source.url),
+        contentType: source.contentType,
+        biliBackupUrls: source.biliBackupUrls,
+        iosBiliCache: undefined,
+        urlRefreshTimeStamp: Date.now(),
+      },
+      position: validPosition(progress.position)
+        ? progress.position
+        : attempt.position,
+      alternatives: attempt.alternatives,
     },
-    position: progress.position || previous?.position || 0,
-    cacheOrigin: local ? track : previous?.cacheOrigin,
-  });
+    active,
+  );
+};
+
+const attemptFor = (track: Track) => {
+  if (replacement && isSameSource(track, replacement.track)) return replacement;
+  if (/^https?:\/\//i.test(track.url)) {
+    return { track, position: 0, alternatives: alternativesFor(track) };
+  }
+  if (track.iosBiliCache && track.url.startsWith('file://')) {
+    return {
+      track,
+      position: 0,
+      alternatives: { triedCache: true, resolveRemote: true },
+    };
+  }
 };
 
 export const recoverIOSPlayback = async (track: Track, code: string) => {
   const song: NoxMedia.Song | undefined = track.song;
   if (!song || song.isLive || !recoverable.has(code)) return;
-  const previous =
-    replacement && isSameSource(track, replacement.track)
-      ? replacement
-      : undefined;
-  const origin = /^https?:\/\//i.test(track.url)
-    ? track
-    : previous?.cacheOrigin;
-  if (!origin) return;
-  const key = `${song.bvid}|${song.id}|${track.urlRefreshTimeStamp}|${track.url}`;
-  if (recovering.has(key)) return;
-  recovering.add(key);
+  const attempt = attemptFor(track);
+  if (
+    !attempt?.alternatives ||
+    !track.iosItemId ||
+    recovering.has(track.iosItemId)
+  )
+    return;
+  replacement = attempt;
+  recovering.add(track.iosItemId);
   try {
-    const source = await nextSource(
-      song,
-      origin.biliBackupUrls,
-      !!previous?.cacheOrigin,
-    );
-    if (source && source.url !== track.url)
-      await applySource(track, origin, source, previous);
+    const source = await nextSource(song, attempt.alternatives);
+    if (source && source.url !== track.url && replacement === attempt)
+      await applySource(track, source, attempt);
   } catch {
     logger.warn(`[iOS playback] ${song.id} recovery failed (${code})`);
   } finally {
-    recovering.delete(key);
+    recovering.delete(track.iosItemId);
   }
 };
