@@ -135,9 +135,6 @@ export const fetchVideoPlayUrlPromise = async ({
   }
 };
 
-const getBestBitrate = (data: any[]) =>
-  data.sort((a, b) => b.bandwidth - a.bandwidth)[0];
-
 const chooseUrl = (data: any, choice?: string) => {
   if (!choice) return data.baseUrl;
   return (
@@ -148,6 +145,7 @@ const chooseUrl = (data: any, choice?: string) => {
 };
 
 interface DashAudio {
+  bandwidth?: number;
   baseUrl?: string;
   base_url?: string;
   backupUrl?: string[];
@@ -193,21 +191,28 @@ const audioGroups = (data: any) => {
   ];
 };
 
+const bestDashSource = (
+  group: unknown,
+): NoxNetwork.PlaybackSource | undefined => {
+  const items = (Array.isArray(group) ? group : [group])
+    .filter((item): item is DashAudio => !!item && typeof item === 'object')
+    .sort((a, b) => (b.bandwidth ?? 0) - (a.bandwidth ?? 0));
+  if (!items.length) return;
+  if (!isIOS) {
+    const url = chooseUrl(items[0], isAndroid ? undefined : 'bilivideo');
+    return url ? { url } : undefined;
+  }
+  // A malformed top representation need not discard the whole manifest.
+  for (const item of items) {
+    const source = iosDashSource(item);
+    if (source) return source;
+  }
+};
+
 const audioSource = (data: any): NoxNetwork.PlaybackSource => {
   if (!data) throw new Error('[extractResponseJson] no audio data');
   for (const group of audioGroups(data)) {
-    if (!group) continue;
-    const items = (Array.isArray(group) ? group : [group]).filter(
-      item => item && typeof item === 'object',
-    );
-    if (!items.length) continue;
-    const audio = getBestBitrate(items);
-    if (!isIOS) {
-      const url = chooseUrl(audio, isAndroid ? undefined : 'bilivideo');
-      if (url) return { url };
-      continue;
-    }
-    const source = iosDashSource(audio);
+    const source = bestDashSource(group);
     if (source) return source;
   }
   if (data.durl?.[0]?.url) return { url: data.durl[0].url };

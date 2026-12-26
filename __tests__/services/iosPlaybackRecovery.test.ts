@@ -423,6 +423,26 @@ const highQuality = {
   bandwidth: 192,
 };
 
+it('uses the best playable DASH audio when the highest bitrate has no valid URL', async () => {
+  query.mockResolvedValue(
+    response({
+      dash: {
+        audio: [
+          { bandwidth: 64, baseUrl: 'https://low.bilivideo.com/low.m4s' },
+          { bandwidth: 320, baseUrl: '', backupUrl: ['file:///bad'] },
+          highQuality,
+        ],
+      },
+    }),
+  );
+  expect(await resolveUrl({ song })).toMatchObject({
+    url: primary,
+    contentType: 'audio/mp4',
+    biliBackupUrls: [backup],
+  });
+  expect(query).toHaveBeenCalledTimes(1);
+});
+
 it.each([
   { flac: { audio: highQuality } },
   { dolby: { audio: [highQuality] } },
