@@ -85,6 +85,8 @@ export const resolveUrl = async ({
       ? {
           ...(await updateMetadata()),
           url: cachedUrl,
+          headers: undefined,
+          fallbackUrl: undefined,
         }
       : await fetchPlayUrlPromise({
           song,
@@ -103,6 +105,7 @@ export const resolveUrl = async ({
     }
     return {
       url: url.url,
+      fallbackUrl: url.fallbackUrl,
       headers: { ...url.headers, ...customReqHeader(url.url) },
       userAgent: DEFAULT_UA,
       urlRefreshTimeStamp: Date.now(),

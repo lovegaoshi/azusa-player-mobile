@@ -77,6 +77,7 @@ declare global {
 
     export interface ParsedNoxMediaURL {
       url: string;
+      fallbackUrl?: string;
       cover?: string;
       duration?: number;
       loudness?: number;
@@ -92,6 +93,7 @@ declare global {
       duration?: number;
       artwork?: string;
       url: string;
+      fallbackUrl?: string;
       headers: {
         [key: string]: any;
       };

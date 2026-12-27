@@ -145,17 +145,25 @@ const chooseUrl = (data: any, choice?: string) => {
   );
 };
 
-interface ExtractedURLJSON {
-  url: string;
-  headers?: {
-    [key: string]: any;
-  };
-}
+// Use only another Bilibili CDN serving the same DASH representation.
+const chooseFallbackUrl = (url: string, backups?: string[]) => {
+  if (!isIOS || !Array.isArray(backups)) return;
+  const cdn = /^https:\/\/([a-z0-9.-]+\.bilivideo\.com)(\/[^?#]+)(?:\?|$)/;
+  const primary = cdn.exec(url);
+  if (!primary) return;
+  return backups.find(value => {
+    const mirror = typeof value === 'string' && cdn.exec(value);
+    return mirror && mirror[1] !== primary[1] && mirror[2] === primary[2];
+  });
+};
 
 /**
  * Private Util to extract json, see https://github.com/SocialSisterYi/bilibili-API-collect
  */
-const extractResponseJson = (json: any, field: string): ExtractedURLJSON => {
+const extractResponseJson = (
+  json: any,
+  field: string,
+): NoxNetwork.ParsedNoxMediaURL => {
   switch (field) {
     case FieldEnum.AudioUrl:
       if (!json.data)
@@ -177,10 +185,12 @@ const extractResponseJson = (json: any, field: string): ExtractedURLJSON => {
             bestBitrate,
             isAndroid || isIOS ? undefined : 'bilivideo',
           ),
-          headers: {
-            mimeType: bestBitrate.mimeType,
-          },
-        }; // , 'bilivideo.com' or 'akamaized'
+          fallbackUrl: chooseFallbackUrl(
+            bestBitrate.baseUrl,
+            bestBitrate.backupUrl ?? bestBitrate.backup_url,
+          ),
+          headers: { mimeType: bestBitrate.mimeType ?? bestBitrate.mime_type },
+        };
       }
       if (json.data.durl) return { url: json.data.durl[0].url };
       throw new Error(
