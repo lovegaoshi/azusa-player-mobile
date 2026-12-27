@@ -122,7 +122,7 @@ export const fetchVideoPlayUrlPromise = async ({
     );
     const json = await res.json();
     return {
-      url: extractResponseJson(json, extractType) as string,
+      ...extractResponseJson(json, extractType),
       loudness: noBiliR128Gain
         ? undefined
         : json.data?.volume?.target_i - json.data?.volume?.measured_i,
@@ -145,10 +145,17 @@ const chooseUrl = (data: any, choice?: string) => {
   );
 };
 
+interface ExtractedURLJSON {
+  url: string;
+  headers?: {
+    [key: string]: any;
+  };
+}
+
 /**
  * Private Util to extract json, see https://github.com/SocialSisterYi/bilibili-API-collect
  */
-const extractResponseJson = (json: any, field: string) => {
+const extractResponseJson = (json: any, field: string): ExtractedURLJSON => {
   switch (field) {
     case FieldEnum.AudioUrl:
       if (!json.data)
@@ -156,23 +163,33 @@ const extractResponseJson = (json: any, field: string) => {
           `[extractResponseJson] no audio url from ${JSON.stringify(json)}`,
         );
       if (json.data.flac?.audio) {
-        return getBestBitrate(json.data.dash.flac.audio).baseUrl;
-      } else if (json.data.dolby?.audio) {
-        return getBestBitrate(json.data.dash.dolby.audio).baseUrl;
+        const bestBitrate = getBestBitrate(json.data.dash.flac.audio);
+        return { url: bestBitrate.baseUrl };
       }
-      if (json.data.dash)
-        return chooseUrl(
-          getBestBitrate(json.data.dash.audio),
-          isAndroid || isIOS ? undefined : 'bilivideo',
-        ); // , 'bilivideo.com' or 'akamaized'
-      if (json.data.durl) return json.data.durl[0].url;
+      if (json.data.dolby?.audio) {
+        const bestBitrate = getBestBitrate(json.data.dash.dolby.audio);
+        return { url: bestBitrate.baseUrl };
+      }
+      if (json.data.dash) {
+        const bestBitrate = getBestBitrate(json.data.dash.audio);
+        return {
+          url: chooseUrl(
+            bestBitrate,
+            isAndroid || isIOS ? undefined : 'bilivideo',
+          ),
+          headers: {
+            mimeType: bestBitrate.mimeType,
+          },
+        }; // , 'bilivideo.com' or 'akamaized'
+      }
+      if (json.data.durl) return { url: json.data.durl[0].url };
       throw new Error(
         `[extractResponseJson] no audio url from ${JSON.stringify(json)}`,
       );
     case FieldEnum.VideoUrl:
-      return chooseUrl(json.data.dash.video[0], 'bilivideo.com');
+      return { url: chooseUrl(json.data.dash.video[0], 'bilivideo.com') };
     case FieldEnum.AudioInfo:
-      return {};
+      return { url: '' };
     default:
       throw new Error(
         `invalid field type: ${field} to parse JSON response from ${json}`,
