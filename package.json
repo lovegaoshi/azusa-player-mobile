@@ -140,7 +140,7 @@
     "react-native-svg": "15.16.2",
     "react-native-svga-player": "https://github.com/lovegaoshi/react-native-svga-player.git#commit=f0e54efcebc2195ffaa04ee41ff1441a6967d15c",
     "react-native-text-ticker": "https://github.com/lovegaoshi/react-native-text-ticker.git#commit=c80fd5d660b57229dd730fe44919fb86364f1969",
-    "react-native-track-player": "https://github.com/lovegaoshi/react-native-track-player.git#commit=cd309e0d96630968d314fd94aa5f75ff507ccdb3",
+    "react-native-track-player": "https://github.com/lovegaoshi/react-native-track-player.git#commit=c2cd6c4642f86ec3757b2a29ee2e6824f71b7eaf",
     "react-native-url-polyfill": "^4.0.0",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.14.2",
